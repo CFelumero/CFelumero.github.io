@@ -3505,8 +3505,735 @@ func loadEmbeddedTextFile(name string) []string {
 </section>
     </div>
 
-    <div class="chapter" id="ch-industry" data-title="CS in industry" data-num="14">
-      <header class="chapter-head"><span class="chapter-num">Chapter 14</span><h2 class="chapter-title">CS in industry</h2><p>LLMs, jobs, podcast, PIPs</p></header>
+    <div class="chapter" id="ch-more-data" data-title="Excel and databases" data-num="14">
+      <header class="chapter-head"><span class="chapter-num">Chapter 14</span><h2 class="chapter-title">Excel and databases</h2><p>Part 7 slides: excelize, SQL, SQLite</p></header>
+<section class="note" id="more-glance">
+  <span class="tag">data</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Part 7 at a glance</h2>
+
+  <p>
+    The "More Data Sources" slideshow picks up where the REST API and
+    JSON material left off. An application's data can come from files,
+    the network, and databases. The slides cover the first and the last:
+    Excel files, then a crash course in relational databases with SQLite.
+  </p>
+  <ul>
+    <li><strong>Files:</strong> text files we already used, plus Excel, which is used everywhere in the world and holds a lot of data.</li>
+    <li><strong>The network:</strong> API calls, like the Open Library work.</li>
+    <li><strong>Databases:</strong> "we haven't talked about that yet", and then this deck does.</li>
+  </ul>
+  <p>
+    The class demo code is in the instructor's GitHub repo,
+    <code>github.com/jsantore/DataDemoUgrads</code>. It has the Excel
+    demo and a spreadsheet of rent per square foot. The database code
+    in the slides is not in that repo yet.
+  </p>
+  <p>
+    The admin slide has a short note that it must be time for quizzes
+    again for the undergrads.
+  </p>
+</section>
+<section class="note" id="excel-libs">
+  <span class="tag">excel</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Excel files in Go</h2>
+
+  <p>
+    Excel is used everywhere in the world and has lots of data in it, so
+    a program often needs to read it. The slides tell a story about a
+    first-year honors student who ran into this a couple of years ago.
+  </p>
+  <p>Several Go libraries process Excel files:</p>
+  <ul>
+    <li><code>excelize</code></li>
+    <li><code>go-excel</code></li>
+    <li><code>unioffice</code></li>
+  </ul>
+  <p>
+    The one the class uses is <strong>excelize</strong>, which works
+    really well. It has gone through different maintainers over the
+    years. The current import path is
+    <code>github.com/xuri/excelize/v2</code>, docs are at
+    <code>pkg.go.dev/github.com/xuri/excelize/v2</code>, and that redirects
+    to <code>github.com/qax-os/excelize</code>.
+  </p>
+  <p>
+    <span class="src src-external">external</span> It's a third-party module, so it isn't in the standard library.
+    Add it the same way as any module: <code>go get
+    github.com/xuri/excelize/v2</code>, or let GoLand add it when you
+    import it.
+  </p>
+</section>
+<section class="note" id="excel-read">
+  <span class="tag">excel</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>A simple Excel read</h2>
+
+  <p>
+    The first demo opens a workbook, gets every row from one sheet, and
+    prints two cells from each row.
+  </p>
+  <div class="code-tabs">
+    <div class="code-tab-buttons">
+      <button class="code-tab-btn active" data-tab="xr-slide">from the slide</button>
+      <button class="code-tab-btn" data-tab="xr-repo">class repo version</button>
+    </div>
+    <div class="code-tab-panel active" data-panel="xr-slide">
+<pre><code>package main
+
+import (
+    "fmt"
+    "github.com/xuri/excelize/v2"
+    "log"
+)
+
+func main() {
+    file, err := excelize.OpenFile("MedianIncome.xlsx")
+    if err != nil {
+        log.Fatal(err)
+    }
+    all_rows, err := file.GetRows("h08")
+    if err != nil {
+        fmt.Println("Error getting Rows", err)
+    }
+    for _, row := range all_rows {
+        //the titles all have one real cell, but the data we want all has many cells, so only do work
+        //when there is more than one cell in the row
+        if len(row) &gt; 1 {
+            fmt.Println(row[0], " \t:\t ", row[1])
+        }
+    }
+}</code></pre>
+    </div>
+    <div class="code-tab-panel" data-panel="xr-repo">
+<pre><code>func main() {
+    file, err := excelize.OpenFile("RentPerSquareFootAug2026.xlsx")
+    if err != nil {
+        log.Fatal(err)
+    }
+    all_rows, err := file.GetRows("RentPerSquareFootAug2026")
+    if err != nil {
+        fmt.Println("Error getting Rows", err)
+    }
+    for _, row := range all_rows {
+        //the titles all have one real cell, but the data we want all has many cells, so only do work
+        //when there is more than one cell in the row
+        if len(row) &gt; 1 {
+            fmt.Println(row[0], " \t:\t ", row[2])
+        }
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <ul>
+    <li><code>excelize.OpenFile</code> opens the workbook and returns the file plus an error.</li>
+    <li><code>file.GetRows("sheet name")</code> returns every row of that sheet as a <code>[][]string</code>: a slice of rows, each a slice of cell values. The name has to match the sheet's tab name. The slide uses <code>h08</code>, and the repo uses <code>RentPerSquareFootAug2026</code>.</li>
+    <li>The <code>len(row) &gt; 1</code> check skips the title rows. They only have one real cell, but the data rows have many.</li>
+    <li>The slide prints columns 0 and 1 (<code>row[0]</code>, <code>row[1]</code>). The repo version prints columns 0 and 2.</li>
+  </ul>
+  <h3>The repo's spreadsheet</h3>
+  <p>
+    <span class="src src-external">external</span> I couldn't run the Go demo (more on that below), so I opened
+    the spreadsheet with Python to see what the code would be looking
+    at. It has one sheet with 919 rows and 5 columns. Row 1 is only a
+    unit label ("U.S. Dollars" in the third column), row 2 is the header
+    (<code>Name</code>, <code>Period</code>, <code>Value</code>,
+    <code>Preceding Period</code>, <code>Year Ago from Period</code>), and the
+    rest are metro areas like <code>Aberdeen, SD (CBSA)</code> with a period
+    and three rent values.
+  </p>
+  <p>
+    So <code>row[2]</code> is the <code>Value</code> column. And because
+    every row has more than one cell, including the unit label row,
+    the <code>len(row) &gt; 1</code> filter doesn't remove anything on this
+    sheet. I'd expect the first printed line to be blank, then
+    <code>U.S. Dollars</code>, but I haven't run it.
+  </p>
+  <p>
+    <span class="src src-external">external</span> Why I couldn't run it: the repo's <code>go.mod</code> says
+    <code>go 1.27</code> and needs excelize, and neither could be
+    downloaded where I tested. Check your Go version if the repo won't
+    build for you.
+  </p>
+</section>
+<section class="note" id="excel-more">
+  <span class="tag">excel</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Going beyond reading</h2>
+
+  <p>
+    The next slide in the deck says the plan is to look at the data and
+    do a brief analysis, using <code>github.com/fatih/color</code> to make
+    the differences easy to see. The analysis code isn't on the slides.
+  </p>
+  <p>Links from the deck for going beyond just reading data:</p>
+  <ul>
+    <li><code>kelche.co/blog/go/excel/</code></li>
+    <li><code>blog.logrocket.com/building-spreadsheets-go-excelize/</code></li>
+    <li><code>xuri.me/excelize/en/base/installation.html</code></li>
+  </ul>
+  <p>
+    The instructor's line about all of this: you won't be able to cut and
+    paste into your project, but if you understand it you will be good.
+    The goal is turning unknown unknowns into known unknowns.
+  </p>
+</section>
+<section class="note" id="db-types">
+  <span class="tag">database</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Databases: types and the two that matter</h2>
+
+  <p>
+    The deck says it is going to try to summarize a database course in
+    a week or less, and that <strong>it is not a substitute for a real
+    database class</strong>. The reason: every student should get some
+    basic data handling in a required class. The follow-up courses it
+    names are comp580 and comp405.
+  </p>
+  <h3>Types of databases, historically</h3>
+  <ul>
+    <li>Hierarchical</li>
+    <li>Network</li>
+    <li>Relational</li>
+    <li>Object-oriented</li>
+    <li>Graph</li>
+    <li>ER model</li>
+    <li>Document</li>
+  </ul>
+  <p>Realistically, today most people care about two of them:</p>
+  <ul>
+    <li><strong>Relational databases (SQL)</strong></li>
+    <li><strong>Document databases (NoSQL)</strong></li>
+  </ul>
+  <p>
+    Pronunciation: "S-Q-L" or "sequel". The instructor finds Americans
+    more likely to say the old IBM "sequel" and the rest of the world
+    more likely to say the letters, and he switches back and forth.
+  </p>
+  <h3>Relational databases</h3>
+  <ul>
+    <li>Developed in the early 1970s.</li>
+    <li>By the 1980s they were all but the only type used.</li>
+    <li>Document databases have made a big inroad in that dominance in the last decade.</li>
+  </ul>
+</section>
+<section class="note" id="rdbms-basics">
+  <span class="tag">database</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Relational databases in a nutshell</h2>
+
+  <p>
+    A database is made up of <strong>tables</strong>, and tables consist
+    of rows and columns, such that:
+  </p>
+  <ul>
+    <li>There is no significance to the order of the columns or rows.</li>
+    <li>Each row contains one and only one value for each column.</li>
+    <li>Each value for a given column has the same type. (Caveat: a blob field is the equivalent of <code>void*</code> in most DBMSs.)</li>
+    <li>Each table should hold information about one specific thing, such as employees, products, or customers.</li>
+    <li>Each row should hold a unique value: at least one column value (or combination) for each row should be unique.</li>
+  </ul>
+  <h3>Primary key</h3>
+  <p>
+    Every table has a primary key: the value in every row (a column or
+    columns) that allows the row to be uniquely identified. It is usually
+    numeric, but doesn't have to be.
+  </p>
+  <h3>Foreign key</h3>
+  <p>
+    Every table can have one or more foreign keys. A column in table B
+    holds the value of the primary key from table A, which links the
+    rows in tables A and B.
+  </p>
+  <h3>Design is out of scope</h3>
+  <p>
+    Designing a database is a science and an art of its own: what should
+    be rows, what should be columns, which things should be tables, and
+    the one-to-one, one-to-many and many-to-many relationships among
+    tables. Database managers make those decisions based on technology
+    and business concerns, and they can change over time, but it is harder
+    to refactor a database. The class skips this and assumes any
+    significant database is built for you.
+  </p>
+  <h3>SQL</h3>
+  <ul>
+    <li>When you work with a relational database, SQL is the only game in town.</li>
+    <li>The full official standard is ISO 9075: 14 documents, each 80+ pages, and several cost a fair bit of money.</li>
+    <li>It is giant and in places somewhat contradictory, and no one implements the whole thing.</li>
+    <li>With stored procedures it is Turing complete.</li>
+  </ul>
+</section>
+<section class="note" id="go-init">
+  <span class="tag">go</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>The init function</h2>
+
+  <p>
+    <code>init</code> is a special function in Go. The slides bring it up
+    because its example use is loading fonts, which have to exist before
+    any other code runs.
+  </p>
+  <ul>
+    <li>It is called whenever a package is loaded, either the main package or another package.</li>
+    <li>The Go system calls it before any other function in the package, <strong>including <code>main</code></strong>.</li>
+    <li>It is called only once per program, even if the package it is in is loaded multiple times.</li>
+    <li>Use it to set up resources that need to exist before any other code is called.</li>
+  </ul>
+  <p><span class="src src-external">external</span> Checked by running this:</p>
+  <pre><code>package main
+
+import "fmt"
+
+func init() { fmt.Println("init runs first") }
+
+func main() { fmt.Println("main runs") }</code></pre>
+  <pre><code>init runs first
+main runs</code></pre>
+</section>
+<section class="note" id="sqlite-setup">
+  <span class="tag">database</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>SQLite and opening a database</h2>
+
+  <p>
+    There are many SQL/RDBMS databases out there. The examples use
+    <strong>SQLite</strong>, a very small, lightweight relational
+    database. To use it from Go, most people suggest the
+    <code>go-sqlite3</code> driver by the user <code>mattn</code>. If you
+    aren't using Go modules, the slide says to install it with
+    <code>go install github.com/mattn/go-sqlite3</code>.
+  </p>
+  <p>
+    <span class="src src-external">external</span> With a module (which is what GoLand projects use), the usual way is
+    <code>go get github.com/mattn/go-sqlite3</code>. That driver is built on
+    cgo, so building it needs a C compiler on your machine. I couldn't
+    download it where I tested, so none of the database/sql code below was
+    run against SQLite from Go. I did type-check the functions with the
+    standard library's <code>database/sql</code>, and ran the SQL itself in
+    Python's built-in SQLite to see what it does.
+  </p>
+  <h3>Getting SQLite</h3>
+  <ul>
+    <li>Debian-based Linux (Ubuntu, Kubuntu, Mint, etc.): <code>sudo apt install sqlite3</code>, and <code>sudo apt install sqlitebrowser</code> for a graphical tool to look at the data.</li>
+    <li>Mac and Windows: installers for the sqlite browser are on <code>sqlitebrowser.org</code>.</li>
+  </ul>
+  <h3>Opening the database</h3>
+  <pre><code>import (
+    "database/sql"
+    _ "github.com/mattn/go-sqlite3" //import for side effects
+    "log"
+)
+
+func main() {
+    myDatabase := OpenDataBase("./Demo.db")
+    defer myDatabase.Close()
+    create_tables(myDatabase)
+}
+
+func OpenDataBase(dbfile string) *sql.DB {
+    database, err := sql.Open("sqlite3", dbfile)
+    if err != nil {
+        log.Fatal(err)
+    }
+    return database
+}</code></pre>
+  <ul>
+    <li>The <code>_</code> import of the driver is "import for side effects": the driver registers itself with <code>database/sql</code> when its package loads (that's the <code>init</code> idea from the last note), and you never call it directly.</li>
+    <li><code>sql.Open("sqlite3", dbfile)</code> names the driver and the database file.</li>
+    <li><code>defer myDatabase.Close()</code> cleans up when <code>main</code> ends.</li>
+    <li>The slide's warning: unlike some versions of the sqlite connection library (Python's), just opening the database won't create it new.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> The <code>database/sql</code> docs for <code>Open</code> say it
+    "may just validate its arguments without creating a connection to the
+    database" and point to <code>DB.Ping</code> to check that the data source
+    name is valid. They also say the returned <code>*sql.DB</code> is safe for
+    concurrent use and keeps its own pool of connections, so call
+    <code>Open</code> once.
+  </p>
+</section>
+<section class="note" id="sql-create">
+  <span class="tag">database</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Creating tables</h2>
+
+  <p>
+    The <code>CREATE TABLE</code> statement creates a new table. Notice
+    that SQL statements end in <code>;</code>. The official SQLite docs
+    form:
+  </p>
+  <pre><code>CREATE TABLE [IF NOT EXISTS] [schema_name].table_name (
+    column_1 data_type PRIMARY KEY,
+    column_2 data_type NOT NULL,
+    column_3 data_type DEFAULT 0,
+    table_constraint
+);</code></pre>
+  <h3>The students table, from Go</h3>
+  <pre><code>func create_tables(database *sql.DB) {
+    createStatement1 := "CREATE TABLE IF NOT EXISTS students(     " +
+        "banner_id INTEGER PRIMARY KEY," +
+        "first_name TEXT NOT NULL," +
+        "last_name TEXT NOT NULL," +
+        "gpa REAL DEFAULT 0," +
+        "credits INTEGER DEFAULT 0);"
+    database.Exec(createStatement1)
+}</code></pre>
+  <p>
+    It runs the statement with <code>database.Exec</code>.
+    <span class="src src-external">external</span> The slide ignores what <code>Exec</code> returns, so a typo in the
+    SQL fails silently. Checking the error would be safer.
+  </p>
+  <h3>The course table</h3>
+  <pre><code>CREATE TABLE IF NOT EXISTS course(
+    course_prefix TEXT NOT NULL,
+    course_number INTEGER NOT NULL,
+    cap INTEGER DEFAULT 20,
+    description TEXT,
+    PRIMARY KEY(course_prefix, course_number)
+);</code></pre>
+  <p>
+    The primary key here is two columns together,
+    <code>PRIMARY KEY(course_prefix, course_number)</code>, because the
+    prefix alone (like <code>comp</code>) or the number alone (like
+    <code>510</code>) isn't unique. <code>DEFAULT 20</code> gives
+    <code>cap</code> a value when none is supplied.
+  </p>
+  <h3>The class_list table</h3>
+  <p>
+    This is the one that ties the others together. It has its own primary
+    key, <code>registration_id</code>, plus two foreign keys: one to a
+    student and one to a course (again two columns).
+    <code>ON DELETE CASCADE</code> means that deleting a student or course
+    also deletes the class_list rows that point to it.
+  </p>
+  <div class="code-tabs">
+    <div class="code-tab-buttons">
+      <button class="code-tab-btn active" data-tab="ct-slide">from the slide</button>
+      <button class="code-tab-btn" data-tab="ct-fixed">table names fixed</button>
+    </div>
+    <div class="code-tab-panel active" data-panel="ct-slide">
+<pre><code>CREATE TABLE IF NOT EXISTS class_list(
+    registration_id INTEGER PRIMARY KEY,
+    course_prefix TEXT NOT NULL,
+    course_number INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    registration_date TEXT,
+    FOREIGN KEY (student_id) REFERENCES student (banner_id)
+    ON DELETE CASCADE ON UPDATE NO ACTION,
+    FOREIGN KEY (course_prefix, course_number) REFERENCES
+    courses (course_prefix, course_number)
+    ON DELETE CASCADE ON UPDATE NO ACTION</code></pre>
+    </div>
+    <div class="code-tab-panel" data-panel="ct-fixed">
+<pre><code>CREATE TABLE IF NOT EXISTS class_list(
+    registration_id INTEGER PRIMARY KEY,
+    course_prefix TEXT NOT NULL,
+    course_number INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    registration_date TEXT,
+    FOREIGN KEY (student_id) REFERENCES students (banner_id)
+    ON DELETE CASCADE ON UPDATE NO ACTION,
+    FOREIGN KEY (course_prefix, course_number) REFERENCES
+    course (course_prefix, course_number)
+    ON DELETE CASCADE ON UPDATE NO ACTION
+);</code></pre>
+    </div>
+  </div>
+
+  <p>
+    <span class="src src-external">external</span> The slide version has a naming problem, found by running the SQL
+    in Python's SQLite:
+  </p>
+  <ul>
+    <li>It refers to tables called <code>student</code> and <code>courses</code>, but the tables made earlier are <code>students</code> and <code>course</code>. SQLite lets the <code>CREATE</code> through, then fails on the first insert with <code>no such table: main.courses</code> once foreign keys are turned on.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> A related SQLite detail: foreign key checking is <strong>off by
+    default</strong> (I confirmed <code>PRAGMA foreign_keys</code> returns 0 on a
+    new connection). Until you run <code>PRAGMA foreign_keys = ON</code> on a
+    connection, a row pointing at a course that doesn't exist is accepted,
+    and <code>ON DELETE CASCADE</code> does nothing. With it on, I checked that
+    both work.
+  </p>
+</section>
+<section class="note" id="sql-insert">
+  <span class="tag">database</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Inserting data, and SQL injection</h2>
+
+  <p>
+    The first insert in the slides builds the SQL text with
+    <code>fmt.Sprintf</code>, then prepares and runs it. The slide's own
+    question is "what could possibly go wrong?"
+  </p>
+  <pre><code>statement := "INSERT INTO STUDENTS (banner_id, first_name, last_name, gpa, credits) VALUES (%d, %s, %s, %f, %d)"
+for firstName, lastName := range sampleNames {
+    randGPA := rand.Float32() + float32(rand.Intn(3))
+    randCredits := rand.Intn(120)
+    filled_statement := fmt.Sprintf(statement, count, firstName, lastName, randGPA, randCredits)
+    fmt.Println(filled_statement)
+    prepped_statement, err := database.Prepare(filled_statement)
+}</code></pre>
+  <p>
+    The data here is hard coded, but in real life data often comes from
+    users. If we <code>Sprintf</code> user data into the statement we can end
+    up with a <strong>SQL injection attack</strong>. The slides show the
+    "little Bobby Tables" comic for this. <span class="src src-external">external</span> It's the xkcd comic about a
+    student named <code>Robert'); DROP TABLE Students;--</code>.
+  </p>
+  <h3>What the bad version does</h3>
+  <p>
+    <span class="src src-external">external</span> Two ways it breaks, checked in Python's SQLite:
+  </p>
+  <ul>
+    <li><strong>The quotes.</strong> <code>%s</code> puts the name in with no quotes around it, so SQL treats <code>Enping</code> as a column name and fails with <code>no such column: Enping</code>.</li>
+    <li><strong>The injection.</strong> If a user's "first name" is <code>a', 'b'); DROP TABLE students; --</code>, the finished text becomes the line below. That is an insert followed by a <code>DROP TABLE</code>, and the table was gone after I ran it. (I ran it through Python's multi-statement call. I didn't verify whether the Go driver would run both statements.)</li>
+  </ul>
+  <pre><code>INSERT INTO students (banner_id, first_name, last_name) VALUES (5, 'a', 'b'); DROP TABLE students; --', 'y')</code></pre>
+  <h3>The fix: placeholders</h3>
+  <p>
+    App security isn't just for the security class anymore. When inserting
+    into databases use the <code>VALUES (?, ?, ...)</code> notation, then
+    prepare the statement and pass the values when you execute it. The
+    values go to the database separately from the SQL text, so they
+    can't change what the statement does.
+  </p>
+  <pre><code>func add_sample_data(database *sql.DB) {
+    sampleNames := map[string]string{"John": "Santore", "Enping": "Li", "Margaret": "Black",
+        "Seikyung": "Jung", "Haleh": "Khojasteh", "Abdul": "Sattar", "Paul": "Kim", "Yiheng": "Liang"}
+    statement := "INSERT INTO STUDENTS (banner_id, first_name, last_name, gpa, credits)" +
+        " VALUES (?, ?, ?, ?, ?)"
+    count := 1001
+    for firstName, lastName := range sampleNames {
+        randGPA := rand.Float32() + float32(rand.Intn(4))
+        randCredits := rand.Intn(120)
+        prepped_statement, err := database.Prepare(statement)
+        if err != nil {
+            //cowardly bail out since this is academia
+            log.Fatal(err)
+        }
+        prepped_statement.Exec(count, firstName, lastName, randGPA, randCredits)
+        count += 1
+    }
+}</code></pre>
+  <p>
+    <span class="src src-external">external</span> I checked the same idea in Python's SQLite: with <code>?</code> the
+    injection string was stored as an ordinary name and the table was still
+    there.
+  </p>
+  <ul>
+    <li>The slide calls it "for posterity": it's the version to keep.</li>
+    <li><span class="src src-external">external</span> <code>Exec</code>'s result is ignored here too, and the statement is prepared again on every pass through the loop. Preparing once before the loop would do.</li>
+    <li><span class="src src-external">external</span> Ranging over a map visits keys in an unspecified order, so which student gets which <code>banner_id</code> changes from run to run.</li>
+    <li><code>rand.Float32() + float32(rand.Intn(4))</code> makes a GPA from 0 up to just under 4 (the earlier slide version used <code>Intn(3)</code>, so just under 3).</li>
+  </ul>
+</section>
+<section class="note" id="sql-courses-classlist">
+  <span class="tag">database</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Courses and the class list</h2>
+
+  <h3>Adding courses</h3>
+  <p>
+    The sample course data comes from an old demo
+    (<code>github.com/jsantore/DemoData/blob/master/ClassMap.go</code>), a
+    map of course names. The insert statement:
+  </p>
+  <pre><code>INSERT INTO COURSES (course_prefix, course_number, description) VALUES (?,?,?);</code></pre>
+  <p>
+    <span class="src src-external">external</span> The table is called <code>course</code>, not <code>COURSES</code>, so
+    this needs fixing to match.
+  </p>
+  <p>The plan: range through the data, and break each course into a prefix and a number. The slides walk through it as questions:</p>
+  <ul>
+    <li>How do we break the course into a prefix and a number? Python-style slicing is available, so we can slice out <code>comp</code> and <code>510</code>.</li>
+    <li>What do we need to do next? Convert <code>"510"</code> to <code>510</code>, because the table's <code>course_number</code> column is an integer.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> The slides don't name the conversion function. <code>strconv.Atoi</code>
+    does it (checked by running):
+  </p>
+  <pre><code>course := "comp510"
+prefix := course[:4]                  // "comp"
+number, err := strconv.Atoi(course[4:]) // 510 as an int</code></pre>
+  <p>Then add the sample data and look at it in the database viewer.</p>
+  <h3>Putting the R in RDBMS</h3>
+  <p>
+    So far none of the data is related. The class list fixes that. The
+    slide's statement, and the plan to register every student for
+    comp510 with a replaceable value for the banner id:
+  </p>
+  <pre><code>INSERT INTO CLASS_LIST (banner_id, course_prefix, course_number, registration_date)
+VALUES (1001, 'Comp', 510, DATE('now'))</code></pre>
+  <p>
+    <span class="src src-external">external</span> Two things to change when you use this. The table's column is
+    <code>student_id</code>, not <code>banner_id</code> (SQLite says
+    <code>table CLASS_LIST has no column named banner_id</code>). And the
+    prefix has to match the course table exactly: I checked that
+    <code>'Comp'</code> fails the foreign key (with foreign keys on) against
+    a stored <code>'comp'</code>. The <code>?</code> version:
+  </p>
+  <pre><code>INSERT INTO class_list (student_id, course_prefix, course_number, registration_date)
+VALUES (?, ?, ?, DATE('now'))</code></pre>
+  <p>
+    The slide's "tell me how" about replaceable values is the same answer
+    as before: use <code>?</code> placeholders and pass the banner id in a
+    loop.
+  </p>
+</section>
+<section class="note" id="sql-dates-delete">
+  <span class="tag">database</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Dates and deleting data</h2>
+
+  <h3>Dates</h3>
+  <p>Some RDBMSs have a datetime type for fields. SQLite doesn't. Instead:</p>
+  <ul>
+    <li>Dates can be stored as <strong>strings</strong>.</li>
+    <li>Dates can be stored as floats/reals (use the <code>julianday</code> function).</li>
+    <li>Dates can be stored as ints (Unix time epoch).</li>
+  </ul>
+  <p>
+    For the string version, two built-in functions to think about:
+    <code>DATE</code> and <code>DATETIME</code>. Both take parameters, and
+    the most common value is <code>'now'</code>. That's why the
+    <code>registration_date</code> column is <code>TEXT</code>.
+  </p>
+  <p>
+    <span class="src src-external">external</span> Checked in SQLite: <code>DATE('now')</code> and
+    <code>DATETIME('now')</code> both give text, <code>julianday('now')</code>
+    gives a real, and <code>strftime('%s','now')</code> gives the epoch seconds
+    (as text).
+  </p>
+  <h3>Deleting data</h3>
+  <p>
+    Sometimes you make a mistake, or you operate in Europe under the
+    <strong>GDPR</strong> (the slide leaves that as a question for the
+    class) and you need to delete data. Use the <code>DELETE</code>
+    statement:
+  </p>
+  <pre><code>DELETE FROM table WHERE search_condition;</code></pre>
+  <p>
+    Careful: without the <code>WHERE</code> it deletes every row.
+    <span class="src src-external">external</span> Because the class_list foreign keys say <code>ON DELETE CASCADE</code>,
+    deleting a student also deletes their class_list rows, as long as foreign
+    keys are on. I checked that: after deleting student 1001, the
+    class_list count went to 0.
+  </p>
+</section>
+<section class="note" id="sql-select">
+  <span class="tag">database</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Select: finding students on probation</h2>
+
+  <p>
+    Using the data is where <code>SELECT</code> comes in. Even in small
+    SQLite the full syntax is complex (the slide shows the official
+    diagram for it). The bare bones versions:
+  </p>
+  <pre><code>SELECT &lt;columns&gt; FROM &lt;table&gt;
+
+SELECT &lt;columns&gt; FROM &lt;table&gt; WHERE &lt;column name&gt; = &lt;value&gt;</code></pre>
+  <h3>The exercise</h3>
+  <p>
+    Find all the students on probation. First ask the user what the
+    probation cutoff is (for example 2.0 for undergrads, 3.0 for grads),
+    then query for students with a GPA below it.
+  </p>
+  <div class="code-tabs">
+    <div class="code-tab-buttons">
+      <button class="code-tab-btn active" data-tab="sel-slide">getMinGPA, slide</button>
+      <button class="code-tab-btn" data-tab="sel-fixed">getMinGPA, fixed</button>
+    </div>
+    <div class="code-tab-panel active" data-panel="sel-slide">
+<pre><code>func getMinGPA() float64 {
+    reader := bufio.NewReader(os.Stdin)
+    fmt.Println("What is the minimum grade for good standing?")
+    value, err := reader.ReadString("\n")
+    if err != nil {
+        log.Fatal("How did we fail reading standard in??", err)
+    }
+    min_gpa, err := strconv.ParseFloat(value, 32)
+    if err != nil {
+        log.Fatal("OK you seem to have typed in something that wasn't a float", err)
+    }
+    return min_gpa
+}</code></pre>
+    </div>
+    <div class="code-tab-panel" data-panel="sel-fixed">
+<pre><code>func getMinGPA() float64 {
+    reader := bufio.NewReader(os.Stdin)
+    fmt.Println("What is the minimum grade for good standing?")
+    value, err := reader.ReadString('\n') // a byte in single quotes, not a string
+    if err != nil {
+        log.Fatal("How did we fail reading standard in??", err)
+    }
+    min_gpa, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+    if err != nil {
+        log.Fatal("OK you seem to have typed in something that wasn't a float", err)
+    }
+    return min_gpa
+}</code></pre>
+    </div>
+  </div>
+
+  <p>
+    <span class="src src-external">external</span> Two bugs in the slide's version, both found by compiling and
+    running it. <code>ReadString("\n")</code> doesn't compile: the delimiter
+    is a single byte, so it's <code>'\n'</code>, the same
+    thing as Project 1. And the string still has the newline on the end
+    when it reaches <code>ParseFloat</code>, which fails with
+    <code>parsing "2.0\n": invalid syntax</code>, so it needs
+    <code>strings.TrimSpace</code> first (as in Project 1 again). The
+    <code>32</code> in the slide's call is the bit size, and
+    <code>ParseFloat</code> still returns a <code>float64</code>. I changed it to
+    <code>64</code> to match the return type.
+  </p>
+  <h3>The query</h3>
+  <pre><code>func findProbationStudents(database *sql.DB) {
+    var firstName, lastName string
+    var gpa float64
+    minGpa := getMinGPA()
+    selectStatement := "SELECT first_name, last_name, gpa FROM STUDENTS WHERE gpa &lt; ?"
+    resultSet, err := database.Query(selectStatement, minGpa)
+    if err != nil {
+        log.Fatal("Bad Query", err)
+    }
+    defer resultSet.Close()
+    for resultSet.Next() {
+        err = resultSet.Scan(&amp;firstName, &amp;lastName, &amp;gpa)
+        if err != nil {
+            log.Fatal(err)
+        }
+        fmt.Printf("%s %s is on probation with a GPA of %f\n", firstName, lastName, gpa)
+    }
+}</code></pre>
+  <ul>
+    <li><code>database.Query(statement, minGpa)</code> runs the select. The <code>?</code> gets filled from the extra argument, the same placeholder idea as inserts.</li>
+    <li><code>defer resultSet.Close()</code> releases the results when the function ends.</li>
+    <li><code>resultSet.Next()</code> moves to the next row and returns false when there are no more, so it's the loop condition.</li>
+    <li><code>resultSet.Scan(&amp;firstName, &amp;lastName, &amp;gpa)</code> copies the current row's columns into variables, in the order of the <code>SELECT</code> list. That's why they're passed as pointers.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> I type-checked both functions with the standard library
+    (<code>go vet</code>), and ran the same query in Python's SQLite. With
+    three students at 1.5, 2.5 and 2.0 and a cutoff of 2.0, only the 1.5 student
+    comes back, because the comparison is strictly less than.
+  </p>
+  <h3>Where to go from here</h3>
+  <p>
+    The last slide says relational databases are useful and important, so
+    take comp580 or comp405 and learn more on your own. It finishes the
+    quick look at relational databases, with the hope of many unknown
+    unknowns turning into known unknowns.
+  </p>
+</section>
+    </div>
+
+    <div class="chapter" id="ch-industry" data-title="CS in industry" data-num="15">
+      <header class="chapter-head"><span class="chapter-num">Chapter 15</span><h2 class="chapter-title">CS in industry</h2><p>LLMs, jobs, podcast, PIPs</p></header>
 <section class="note" id="llm-discussion">
   <span class="tag">industry</span>
   <span class="src src-slides">slideshow</span>
@@ -3579,8 +4306,8 @@ func loadEmbeddedTextFile(name string) []string {
 </section>
     </div>
 
-    <div class="chapter" id="ch-projects" data-title="Projects and examples" data-num="15">
-      <header class="chapter-head"><span class="chapter-num">Chapter 15</span><h2 class="chapter-title">Projects and examples</h2><p>In-class work and Project 1</p></header>
+    <div class="chapter" id="ch-projects" data-title="Projects and examples" data-num="16">
+      <header class="chapter-head"><span class="chapter-num">Chapter 16</span><h2 class="chapter-title">Projects and examples</h2><p>In-class work and Project 1</p></header>
     <section class="note" id="first-project">
       <span class="tag">example</span>
       <span class="src src-inclass">in-class assignment</span>
@@ -3931,8 +4658,8 @@ Quitting Program!</code></pre>
 </section>
     </div>
 
-    <div class="chapter" id="ch-quiz" data-title="Quiz reviews" data-num="16">
-      <header class="chapter-head"><span class="chapter-num">Chapter 16</span><h2 class="chapter-title">Quiz reviews</h2><p>Quiz 2 (22/30) and Quiz 3 (21/30), corrected</p></header>
+    <div class="chapter" id="ch-quiz" data-title="Quiz reviews" data-num="17">
+      <header class="chapter-head"><span class="chapter-num">Chapter 17</span><h2 class="chapter-title">Quiz reviews</h2><p>Quiz 2 (22/30) and Quiz 3 (21/30), corrected</p></header>
 <section class="note" id="quiz2-overview">
   <span class="tag">quiz</span>
   <span class="src src-quiz">quiz</span>
@@ -4168,8 +4895,8 @@ fmt.Println(p.calculatePay(), q.calculatePay()) // 200 60</code></pre>
 </section>
     </div>
 
-    <div class="chapter" id="ch-practice" data-title="Practice questions" data-num="17">
-      <header class="chapter-head"><span class="chapter-num">Chapter 17</span><h2 class="chapter-title">Practice questions</h2><p>Twenty-one traced questions with answers</p></header>
+    <div class="chapter" id="ch-practice" data-title="Practice questions" data-num="18">
+      <header class="chapter-head"><span class="chapter-num">Chapter 18</span><h2 class="chapter-title">Practice questions</h2><p>Twenty-one traced questions with answers</p></header>
     <section class="note" id="practice-intro">
       <span class="tag">practice</span>
       <span class="src src-practice">practice question</span>
