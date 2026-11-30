@@ -3304,6 +3304,37 @@ All workers completed</code></pre>
     <li><strong>2025, WebAssembly 3.0:</strong> a garbage collector available in the stack machine itself, and a 64-bit mode (before this, 4 GB was the maximum addressable memory). Still coming or behind feature flags: concurrency and "wide" (128-bit) arithmetic.</li>
   </ul>
 </section>
+<section class="note" id="wasm-stack-vm">
+  <span class="tag">webassembly</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>WebAssembly is a stack-based virtual machine</h2>
+  <p>
+    WebAssembly is a <strong>stack-based virtual machine</strong>. It is
+    a compile target, not a language you normally write by hand: a
+    compiler (Go's, in this class) turns your program into WebAssembly
+    instructions, and the browser's WebAssembly engine runs them. That
+    is why the <code>.wasm</code> file Go builds can run in any browser
+    that supports it, and why it is always cross compiled.
+  </p>
+  <ul>
+    <li><strong>Virtual machine:</strong> the instructions are for an imaginary computer, not for a real CPU like x86 or ARM. The engine runs them on whatever hardware it is on.</li>
+    <li><strong>Stack-based:</strong> the instructions work on a stack of values instead of named registers. A typical instruction takes its inputs from the top of the stack and puts its result back on it.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> A tiny example of what that looks like. To add 2 and 3, the
+    instructions are:
+  </p>
+  <pre><code>i32.const 2   // push 2
+i32.const 3   // push 3
+i32.add       // pop both, push 5</code></pre>
+  <p>
+    <span class="src src-external">external</span> I checked it by hand-assembling those three instructions into a
+    function and running it with Node's built-in WebAssembly support, and it
+    returned 5. The 2025 WebAssembly 3.0 garbage collector from the history
+    note lives in this same stack machine.
+  </p>
+</section>
+
 <section class="note" id="wasm-wasi">
   <span class="tag">webassembly</span>
   <span class="src src-slides">slideshow</span>
@@ -4232,8 +4263,465 @@ SELECT &lt;columns&gt; FROM &lt;table&gt; WHERE &lt;column name&gt; = &lt;value&
 </section>
     </div>
 
-    <div class="chapter" id="ch-industry" data-title="CS in industry" data-num="15">
-      <header class="chapter-head"><span class="chapter-num">Chapter 15</span><h2 class="chapter-title">CS in industry</h2><p>LLMs, jobs, podcast, PIPs</p></header>
+    <div class="chapter" id="ch-gocv" data-title="Computer vision with GoCV" data-num="15">
+      <header class="chapter-head"><span class="chapter-num">Chapter 15</span><h2 class="chapter-title">Computer vision with GoCV</h2><p>Part 8 slides: OpenCV, webcams, face detection</p></header>
+<section class="note" id="cv-intro">
+  <span class="tag">gocv</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>OpenCV and GoCV</h2>
+
+  <p>
+    This deck is "an application area for Go": computer vision with
+    <strong>GoCV</strong>. The admin slide has three items: news, a
+    quiz, and installing GoCV (<code>gocv.io</code>), which was the
+    assignment for the week.
+  </p>
+  <h3>OpenCV</h3>
+  <ul>
+    <li>A C++ library (with some C) for doing <strong>real time computer vision</strong>.</li>
+    <li>Runs on all major platforms. From their website: "OpenCV runs on both desktop (Windows, Linux, Android, MacOS, FreeBSD, OpenBSD) and mobile (Android, Maemo, iOS)."</li>
+    <li>May need gcc/g++. Windows users without WSL used to need MinGW. There is now an executable installer, but the instructor doesn't have a Windows machine to test it.</li>
+    <li>It is <strong>mature</strong>: 20+ years old, first released in 2000, so it has lots of functionality and the class can't possibly cover it all.</li>
+    <li>It has wrappers or interfaces in many languages: Python, Java, Matlab, JavaScript, and of course Go.</li>
+  </ul>
+  <h3>GoCV</h3>
+  <ul>
+    <li>GoCV is the Go wrapper around OpenCV 4.x.</li>
+    <li>OpenCV 5.0 was released in August 2026, and GoCV doesn't support it yet. Get the <strong>OpenCV 4.13.0</strong> release from December 2025.</li>
+    <li>It's "a bit of a bear" to build, which is why the install was assigned over the week. On Linux it went fine for the instructor but took about 20 minutes to build.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> The import path in the code is <code>gocv.io/x/gocv</code>. GoCV
+    talks to OpenCV through cgo, which is why it needs a C/C++ compiler and
+    the OpenCV libraries built on your machine. I couldn't install GoCV
+    where I tested, so none of the GoCV code in this chapter was compiled.
+    It is transcribed from the slides, with the layout fixed.
+  </p>
+</section>
+<section class="note" id="cv-hello">
+  <span class="tag">gocv</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>The first tutorial program</h2>
+
+  <p>
+    The class digs through the first tutorial on the GoCV website. It
+    opens the camera, opens a window, and shows the camera's frames
+    forever.
+  </p>
+  <pre><code>import (
+    "gocv.io/x/gocv"
+)
+
+func main() {
+    webcam, _ := gocv.VideoCaptureDevice(0)
+    window := gocv.NewWindow("Hello")
+    img := gocv.NewMat()
+
+    for {
+        webcam.Read(&amp;img)
+        window.IMShow(img)
+        window.WaitKey(1)
+    }
+}</code></pre>
+  <h3>Video capture</h3>
+  <ul>
+    <li><code>gocv.VideoCaptureDevice</code> opens the camera and gets ready to stream.</li>
+    <li>The parameter is the number of the video device: zero if you only have one camera.</li>
+    <li><strong>Warning:</strong> OBS can interact oddly. When OBS is recording screen video, it creates a virtual video device.</li>
+    <li>The second return value is an error if it fails to open the camera. The tutorial ignores it with <code>_</code>.</li>
+  </ul>
+  <h3>The window</h3>
+  <ul>
+    <li>The easiest way to see the results is the GoCV window: <code>gocv.NewWindow(&lt;name&gt;)</code>.</li>
+    <li>The name matters: if there is already a window with this name, it won't open a second one.</li>
+    <li>The slide says the function has a second parameter for flags, and that the only default flag is autoresize. In practice the first window pops up small, and if you close it the window reopens at the correct size.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> The tutorial code above calls <code>NewWindow</code> with just a name,
+    and the old (v0.8.0) GoCV docs I could reach list it as
+    <code>NewWindow(name string)</code>, so I'd go by the code and not
+    count on a second argument.
+  </p>
+  <h3>Mat</h3>
+  <p>
+    <code>img := gocv.NewMat()</code> creates a new "material", a
+    <code>Mat</code>, with the zero value. From the docs: "Mat
+    represents an n-dimensional dense numerical single-channel or
+    multi-channel array" (and more). It is going to be our image.
+  </p>
+  <h3>Getting and showing a frame</h3>
+  <ul>
+    <li><code>webcam.Read(&amp;img)</code> gets the current frame. You pass a <strong>pointer</strong> to a Mat, which gets filled. The return value is a boolean: false if it can't read.</li>
+    <li><code>window.IMShow(img)</code> shows the image in the window. It needs <code>WaitKey</code> right after, or it will not show.</li>
+    <li><code>WaitKey</code> takes a parameter: the minimum number of milliseconds to wait. It also <strong>polls events</strong>, so event processing happens there.</li>
+  </ul>
+  <p>
+    As written, the loop never ends and nothing is closed, which the next
+    program fixes.
+  </p>
+</section>
+<section class="note" id="cv-hello2">
+  <span class="tag">gocv</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>A better hello world</h2>
+
+  <p>A more complete version of the same program, which:</p>
+  <ul>
+    <li>can break out of the forever loop by pressing the <strong>escape key</strong>,</li>
+    <li>closes the webcam and the window when it's done (<code>defer</code>), and</li>
+    <li>checks the error from <code>IMShow</code>.</li>
+  </ul>
+  <pre><code>package main
+
+import (
+    "gocv.io/x/gocv"
+)
+
+func main() {
+    webcam, _ := gocv.VideoCaptureDevice(0)
+    window := gocv.NewWindow("Hello")
+    defer webcam.Close()
+    defer window.Close()
+    img := gocv.NewMat()
+
+    for {
+        webcam.Read(&amp;img)
+        err := window.IMShow(img)
+        if err != nil {
+            return
+        }
+
+        key_val := window.WaitKey(1)
+        if key_val == 27 { //27 is ascii escape
+            break
+        }
+    }
+}</code></pre>
+  <p>
+    <code>WaitKey</code> returns the code of the key pressed, and 27 is the
+    ASCII code for escape. The slide's layout is scrambled in the PDF, so
+    this is the code put back in order, with the error check returning from
+    <code>main</code> if <code>IMShow</code> fails.
+  </p>
+  <p>
+    <span class="src src-external">external</span> <code>WaitKey</code> follows OpenCV's <code>waitKey</code>, which returns
+    -1 if no key was pressed in the time given. That is why the face demo
+    later can use <code>WaitKey(1) &gt;= 0</code> to mean "any key was pressed".
+    GoCV's own tutorial code also calls <code>defer img.Close()</code> on the Mat,
+    which the slide's hello world leaves out, since a Mat holds memory on the
+    C++ side that Go's garbage collector doesn't free.
+  </p>
+</section>
+<section class="note" id="cv-optimize">
+  <span class="tag">gocv</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Detour: what do we optimize for?</h2>
+
+  <p>
+    Before getting back to bit flags, the deck takes a detour through a
+    question the instructor asks the class: <em>what do we optimize
+    for?</em>
+  </p>
+  <h3>The biggest cost</h3>
+  <ul>
+    <li><strong>50+ years ago (maybe even 35):</strong> computing equipment. That's also the what and why of the "Y2K" issue.</li>
+    <li><strong>Today:</strong> developers. A Linode server is about $5 a month at the low end, while a Go developer in the US often makes well over $100k as a median salary (the slide links to Indeed's Golang developer salaries).</li>
+    <li><strong>The other big expense in 2026:</strong> LLM costs. The slide links to an article on AI coding costs, with the Microsoft spend per engineer.</li>
+  </ul>
+  <h3>So what do we optimize for?</h3>
+  <ul>
+    <li>Given expensive developers and inexpensive machines: <strong>developer time</strong>. If LLMs get more expensive, then maybe LLM tokens.</li>
+    <li>What developers spend the most time on in any "real" software: <strong>reading the existing code</strong> to understand where and what changes to make. Probably more so in the mid-2020s, with LLM-heavy development.</li>
+  </ul>
+  <h3>The Go philosophy</h3>
+  <ul>
+    <li>Go is built for enterprise development. Google heritage, of course.</li>
+    <li>A small set of keywords.</li>
+    <li>A slow pace of changes and major features: good Go code from 5 years ago is still very readable today. (The slide asks about Java from 5 years ago, and even Python.)</li>
+    <li>So Go has a long emphasis on <strong>readability</strong>. <code>gofmt</code> helps.</li>
+  </ul>
+  <h3>When not to optimize for readability</h3>
+  <p>The rare cases where performance is critical and worth the extra development time:</p>
+  <ul>
+    <li>Real time systems: rockets, autonomous robots, self-driving cars.</li>
+    <li>Anything else with continuous performance needs: deep internals of an operating system, the graphics or game loop.</li>
+    <li>Highly optimized libraries used by developers, whose internals most people will not see.</li>
+  </ul>
+  <p>
+    The slide adds "maybe LLMs as compilers?" and says the Anthropic dev
+    advocate thinks so, while the instructor is less convinced.
+  </p>
+  <p>
+    Back to the topic: OpenCV and the Qt window library fall into those
+    highly optimized back end libraries. Qt runs the in-car GUI and other
+    places with limited compute, so they use optimizations that might be
+    overkill elsewhere. That leads to bit flags.
+  </p>
+</section>
+<section class="note" id="cv-bitflags">
+  <span class="tag">gocv</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Bit flags</h2>
+
+  <p>
+    The slide asks how many people have used bit flags before. The
+    instructor's guess is about 20%: they are common in low level
+    computer engineering, embedded programming and robotics courses, where efficiency is very
+    important.
+  </p>
+  <h3>Why</h3>
+  <ul>
+    <li>In much of our computing we use boolean flags.</li>
+    <li>In C++ and Go a boolean is <strong>1 byte</strong>. In Python and Java it's even more.</li>
+    <li>That's not much with 8 gigs of RAM, but if you need 16 flags and open hundreds of windows, it can be a lot.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> I checked the 1 byte in Go: <code>unsafe.Sizeof(true)</code> is 1.
+  </p>
+  <h3>The idea</h3>
+  <p>
+    Use a byte or an int16 to store a bunch of values, where each flag is
+    a <strong>power of two</strong>. The slide's example is from the OpenCV
+    C++ headers:
+  </p>
+  <pre><code>enum cv::MouseEventFlags {
+    cv::EVENT_FLAG_LBUTTON = 1,
+    cv::EVENT_FLAG_RBUTTON = 2,
+    cv::EVENT_FLAG_MBUTTON = 4,
+    cv::EVENT_FLAG_CTRLKEY = 8,
+    cv::EVENT_FLAG_SHIFTKEY = 16,
+    cv::EVENT_FLAG_ALTKEY = 32
+}</code></pre>
+  <ul>
+    <li>Use a bitwise <strong>OR</strong> (<code>|</code>) to put two flags together: <code>flags := EVENT_FLAG_RBUTTON | EVENT_FLAG_CTRLKEY</code>.</li>
+    <li>Use a bitwise <strong>AND</strong> (<code>&amp;</code>) to check whether a flag is set. The code inside the <code>if</code> is only reached if the <code>EVENT_FLAG_RBUTTON</code> value was set in the flags.</li>
+  </ul>
+  <p>
+    The slide shows the bits: <code>flags</code> is <code>00001010</code> (8 + 2) and
+    <code>EVENT_FLAG_RBUTTON</code> is <code>00000010</code>, so ANDing them leaves
+    <code>00000010</code>.
+  </p>
+  <h3>In Go</h3>
+  <p>
+    <span class="src src-external">external</span> The slide writes <code>if flags &amp; EVENT_FLAG_RBUTTON {</code>. That
+    doesn't compile in Go: the result of <code>&amp;</code> is an integer, not a
+    boolean (<code>non-boolean condition in if statement</code>), so you
+    compare it to zero. The runnable version:
+  </p>
+  <pre><code>const (
+    EVENT_FLAG_LBUTTON  = 1
+    EVENT_FLAG_RBUTTON  = 2
+    EVENT_FLAG_MBUTTON  = 4
+    EVENT_FLAG_CTRLKEY  = 8
+    EVENT_FLAG_SHIFTKEY = 16
+    EVENT_FLAG_ALTKEY   = 32
+)
+
+func main() {
+    flags := EVENT_FLAG_RBUTTON | EVENT_FLAG_CTRLKEY
+    fmt.Printf("flags:   %08b\n", flags)               // 00001010
+    fmt.Printf("RBUTTON: %08b\n", EVENT_FLAG_RBUTTON)  // 00000010
+    if flags&amp;EVENT_FLAG_RBUTTON != 0 {
+        fmt.Println("right button is set")
+    }
+    if flags&amp;EVENT_FLAG_SHIFTKEY == 0 {
+        fmt.Println("shift is not set")
+    }
+}</code></pre>
+  <pre><code>flags:   00001010
+RBUTTON: 00000010
+right button is set
+shift is not set</code></pre>
+  <p>
+    <span class="src src-external">external</span> <code>iota</code> is the usual Go way to write a list of flags without
+    typing the powers of two (checked by running it, it gives 1, 2, 4, 8):
+  </p>
+  <pre><code>const (
+    FlagA = 1 &lt;&lt; iota // 1
+    FlagB             // 2
+    FlagC             // 4
+    FlagD             // 8
+)</code></pre>
+</section>
+<section class="note" id="cv-mouse">
+  <span class="tag">gocv</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Handling the mouse</h2>
+
+  <p>
+    Mouse events are handled on the window. The docs page the slide points
+    to is <code>pkg.go.dev/gocv.io/x/gocv#Window</code>. The method is:
+  </p>
+  <pre><code>func (w *Window) SetMouseHandler(onMOuse MouseHandlerFunc, userdata interface{})</code></pre>
+  <p>
+    The slide asks: what is the type of that second parameter, and what
+    does it tell us? It is <code>interface{}</code>, the empty interface, so the
+    caller can hand over <strong>any value at all</strong> and it comes
+    back to the handler as the last parameter. (That's the same empty
+    interface idea from the interfaces chapter.)
+  </p>
+  <p>The handler type is:</p>
+  <pre><code>type MouseHandlerFunc func(event int, x int, y int, flags int, userdata interface{})</code></pre>
+  <ul>
+    <li><code>event</code>: which mouse event happened.</li>
+    <li><code>x</code> and <code>y</code>: the location of the event.</li>
+    <li><code>flags</code>: the <strong>bit flags</strong> from the last note, so you check them with <code>&amp;</code>.</li>
+    <li><code>userdata</code>: the same value you passed as the second parameter of <code>SetMouseHandler</code>.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> The handler runs when the window processes events, which the
+    earlier note says happens inside <code>WaitKey</code>.
+  </p>
+</section>
+<section class="note" id="cv-face">
+  <span class="tag">gocv</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Finding faces with a Haar cascade</h2>
+
+  <p>
+    The traditional second demo uses a <strong>Haar cascade
+    classifier</strong> to find faces in the video stream.
+  </p>
+  <ul>
+    <li>You can train your own classifier.</li>
+    <li>But OpenCV has some old (well tested) models you can download: <code>github.com/opencv/opencv/tree/4.x/data/haarcascades</code>.</li>
+    <li>The instructor used <code>haarcascade_frontalface_alt2.xml</code> for the demo. Put the XML file where the program can find it.</li>
+    <li>The original demo is on the GoCV docs. The instructor stripped out a couple of things to make it shorter.</li>
+  </ul>
+  <pre><code>package main
+
+import (
+    "fmt"
+    "image"
+    "image/color"
+
+    "gocv.io/x/gocv"
+)
+
+func main() {
+    deviceID := 0 //update if you have more than one camera
+    // open webcam
+    webcam, err := gocv.VideoCaptureDevice(deviceID)
+    if err != nil {
+        fmt.Println(err)
+        return
+    }
+    defer webcam.Close()
+    // open display window
+    window := gocv.NewWindow("Face Detect")
+    defer window.Close()
+    // prepare image matrix
+    img := gocv.NewMat()
+    defer img.Close()
+    // color for the rect when faces detected
+    blue := color.RGBA{0, 0, 255, 0}
+    // load classifier to recognize faces
+    classifier := gocv.NewCascadeClassifier()
+    defer classifier.Close()
+
+    if !classifier.Load("haarcascade_frontalface_alt2.xml") {
+        fmt.Printf("Error reading cascade file: %v\n", "haarcascade_frontalface_alt2.xml")
+        return
+    }
+
+    fmt.Printf("start reading camera device: %v\n", deviceID)
+    for {
+        if ok := webcam.Read(&amp;img); !ok {
+            fmt.Printf("cannot read device %d\n", deviceID)
+            return
+        }
+        if img.Empty() {
+            continue
+        }
+
+        // detect faces
+        rects := classifier.DetectMultiScale(img)
+        fmt.Printf("found %d faces\n", len(rects))
+
+        // draw a rectangle around each face on the original image,
+        // along with text identifying as "Human"
+        for _, r := range rects {
+            gocv.Rectangle(&amp;img, r, blue, 3)
+
+            size := gocv.GetTextSize("Human", gocv.FontHersheyPlain, 1.2, 2)
+            pt := image.Pt(r.Min.X+(r.Min.X/2)-(size.X/2), r.Min.Y-2)
+            gocv.PutText(&amp;img, "Human", pt, gocv.FontHersheyPlain, 1.2, blue, 2)
+        }
+
+        window.IMShow(img) // show the image in the window, and wait 1 millisecond
+        if window.WaitKey(1) &gt;= 0 {
+            break
+        }
+    }
+}</code></pre>
+  <p>
+    <span class="src src-external">external</span> The slide has the code in two columns, so the order here is
+    put back together, and the <code>import</code> block is mine because
+    the slide doesn't show it. Not compiled.
+  </p>
+  <h3>What the pieces do</h3>
+  <ul>
+    <li><code>gocv.NewCascadeClassifier()</code> makes the classifier, and <code>Load</code> reads the model XML into it. <code>Load</code> returns false if the file can't be read.</li>
+    <li><code>classifier.DetectMultiScale(img)</code> returns a slice of rectangles, one per face found.</li>
+    <li><code>gocv.Rectangle(&amp;img, r, blue, 3)</code> draws a box with a line thickness of 3 on the image. <code>PutText</code> writes the "Human" label above it, and <code>GetTextSize</code> measures the text so it can be positioned.</li>
+    <li><code>img.Empty()</code> lets the loop skip a frame with nothing in it.</li>
+    <li>Everything that was opened is closed with <code>defer</code>.</li>
+  </ul>
+  <h3>Running it</h3>
+  <p>
+    The class builds it and looks at the results. Note the <strong>false
+    positives</strong>. On the instructor's office computer he's
+    "superman": it can't find him with glasses on, but without them it
+    finds him fine.
+  </p>
+</section>
+<section class="note" id="cv-blur">
+  <span class="tag">gocv</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Extending it: a privacy blur</h2>
+
+  <p>
+    The class extends the face finder to blur each face, a privacy blur.
+    Instead of (or along with) drawing the rectangle, take the part of the
+    image inside it and blur just that:
+  </p>
+  <pre><code>faceRegion := img.Region(rectangle)
+gocv.GaussianBlur(faceRegion, &amp;faceRegion, image.Pt(55, 95), 0, 0, gocv.BorderDefault)
+faceRegion.Close()</code></pre>
+  <ul>
+    <li><code>img.Region(rectangle)</code> gets the part of the image inside the rectangle.</li>
+    <li><code>gocv.GaussianBlur(src, &amp;dst, ksize, sigmaX, sigmaY, borderType)</code> blurs it. Here the source and destination are both the face region, so it blurs in place. <code>image.Pt(55, 95)</code> is the kernel size: how wide and tall the blur reaches.</li>
+    <li><code>faceRegion.Close()</code> releases the region when you're done.</li>
+  </ul>
+  <p>
+    <span class="src src-external">external</span> I checked the OpenCV behavior in Python's OpenCV (the same library):
+    blurring a region in place changed the original image inside the
+    rectangle and nothing outside it. It also showed that the kernel size
+    <strong>has to be odd</strong>: 55 by 95 works, and 56 by 96 fails with an
+    assertion error. That's why the slide's numbers are 55 and 95. I didn't
+    run it through GoCV.
+  </p>
+  <h3>And extend it some more</h3>
+  <p>
+    The last slide says one more extension if there's time: write
+    "redacted" over the blur. The slide doesn't show code for it, so this
+    is a sketch of mine for inside the loop, using the same
+    <code>PutText</code> call as the demo. Not compiled:
+  </p>
+  <pre><code>for _, r := range rects {
+    faceRegion := img.Region(r)
+    gocv.GaussianBlur(faceRegion, &amp;faceRegion, image.Pt(55, 95), 0, 0, gocv.BorderDefault)
+    faceRegion.Close()
+
+    // my sketch of the "redacted" idea, using the same PutText call as the demo
+    gocv.PutText(&amp;img, "redacted", image.Pt(r.Min.X, r.Min.Y+r.Dy()/2),
+        gocv.FontHersheyPlain, 1.2, blue, 2)
+}</code></pre>
+</section>
+    </div>
+
+    <div class="chapter" id="ch-industry" data-title="CS in industry" data-num="16">
+      <header class="chapter-head"><span class="chapter-num">Chapter 16</span><h2 class="chapter-title">CS in industry</h2><p>LLMs, jobs, podcast, PIPs</p></header>
 <section class="note" id="llm-discussion">
   <span class="tag">industry</span>
   <span class="src src-slides">slideshow</span>
@@ -4306,8 +4794,8 @@ SELECT &lt;columns&gt; FROM &lt;table&gt; WHERE &lt;column name&gt; = &lt;value&
 </section>
     </div>
 
-    <div class="chapter" id="ch-projects" data-title="Projects and examples" data-num="16">
-      <header class="chapter-head"><span class="chapter-num">Chapter 16</span><h2 class="chapter-title">Projects and examples</h2><p>In-class work and Project 1</p></header>
+    <div class="chapter" id="ch-projects" data-title="Projects and examples" data-num="17">
+      <header class="chapter-head"><span class="chapter-num">Chapter 17</span><h2 class="chapter-title">Projects and examples</h2><p>In-class work and Project 1</p></header>
     <section class="note" id="first-project">
       <span class="tag">example</span>
       <span class="src src-inclass">in-class assignment</span>
@@ -4658,8 +5146,8 @@ Quitting Program!</code></pre>
 </section>
     </div>
 
-    <div class="chapter" id="ch-quiz" data-title="Quiz reviews" data-num="17">
-      <header class="chapter-head"><span class="chapter-num">Chapter 17</span><h2 class="chapter-title">Quiz reviews</h2><p>Quiz 2 (22/30) and Quiz 3 (21/30), corrected</p></header>
+    <div class="chapter" id="ch-quiz" data-title="Quiz reviews" data-num="18">
+      <header class="chapter-head"><span class="chapter-num">Chapter 18</span><h2 class="chapter-title">Quiz reviews</h2><p>Quiz 2 (22/30) and Quiz 3 (21/30), corrected</p></header>
 <section class="note" id="quiz2-overview">
   <span class="tag">quiz</span>
   <span class="src src-quiz">quiz</span>
@@ -4895,8 +5383,8 @@ fmt.Println(p.calculatePay(), q.calculatePay()) // 200 60</code></pre>
 </section>
     </div>
 
-    <div class="chapter" id="ch-practice" data-title="Practice questions" data-num="18">
-      <header class="chapter-head"><span class="chapter-num">Chapter 18</span><h2 class="chapter-title">Practice questions</h2><p>Twenty-one traced questions with answers</p></header>
+    <div class="chapter" id="ch-practice" data-title="Practice questions" data-num="19">
+      <header class="chapter-head"><span class="chapter-num">Chapter 19</span><h2 class="chapter-title">Practice questions</h2><p>Twenty-one traced questions with answers</p></header>
     <section class="note" id="practice-intro">
       <span class="tag">practice</span>
       <span class="src src-practice">practice question</span>
