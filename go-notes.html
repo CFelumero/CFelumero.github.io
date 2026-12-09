@@ -4720,8 +4720,639 @@ faceRegion.Close()</code></pre>
 </section>
     </div>
 
-    <div class="chapter" id="ch-industry" data-title="CS in industry" data-num="16">
-      <header class="chapter-head"><span class="chapter-num">Chapter 16</span><h2 class="chapter-title">CS in industry</h2><p>LLMs, jobs, podcast, PIPs</p></header>
+    <div class="chapter" id="ch-generics" data-title="Generics" data-num="16">
+      <header class="chapter-head"><span class="chapter-num">Chapter 16</span><h2 class="chapter-title">Generics</h2><p>Part 9 slides: type parameters, constraints, type terms</p></header>
+<section class="note" id="gen-why">
+  <span class="tag">generics</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Why generics: the problem</h2>
+
+
+  <p>The deck opens with a reminder that Go is <strong>strongly typed</strong>. The book's
+  <code>divAndRemainder</code> function has the type
+  <code>func(int, int) (int, int, error)</code>, and you can assign it to any variable or pass it to any
+  parameter of exactly that type. The question: what if we need it for <code>int16</code>, <code>int32</code>
+  or <code>int64</code>?</p>
+  <p>The review slides build up to the real motivation with a node struct:</p>
+  <ul>
+    <li>A node with <code>value string</code> and <code>next *node</code> gives a <strong>linked list</strong> (regular, circular, and so on).</li>
+    <li>Add a second pointer (<code>next1</code>, <code>next2</code>) and you can build a <strong>binary tree</strong> (BST, AVL, red-black).</li>
+    <li>Common tree operations: insert, remove, balance, check if a value is in the tree. In Go each is a method on the node type.</li>
+  </ul>
+  <p>Now suppose you want a tree of <code>Student</code> values instead of strings. Before Go 1.18 (2022) you had
+  to write a second node type, <code>studentTree</code>, plus copies of every function.</p>
+  <h3>DRY and code duplication</h3>
+  <ul>
+    <li><strong>DRY</strong> = Don't Repeat Yourself. Duplicated code is the lowest hanging fruit of that adage.</li>
+    <li>Copied code can copy errors. Even duplicated functionality that isn't a literal copy means a fix in one place may or may not fix it everywhere.</li>
+    <li>The instructor calls this one of the big concerns with LLM-generated code in the mid 2020s.</li>
+  </ul>
+</section>
+<section class="note" id="gen-interface-tree">
+  <span class="tag">generics</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>The pre-1.18 answer: interfaces</h2>
+
+
+  <p>Before generics you declared an interface and made the node hold that interface:</p>
+<pre><code>type orderable interface {
+    lessThan(other orderable) bool
+}
+
+type interfaceTree struct {
+    value orderable
+    left  *interfaceTree
+    right *interfaceTree
+}</code></pre>
+  <p>You then write insert, remove and so on once on <code>interfaceTree</code>, and implement
+  <code>orderable</code> for <code>Student</code>, <code>Instructor</code>, <code>Employee</code> and so on.
+  "What could possibly go wrong?" The answer on the slide: <strong>you lose type checking</strong>. It compiles but
+  panics at runtime (the slide points at the bottom of page 183 in the book).</p><p><span class="src src-external">external</span> I reproduced that failure. With <code>Student</code> and <code>Instructor</code> both implementing <code>orderable</code> (each doing <code>o.(Student)</code> or <code>o.(Instructor)</code> inside <code>lessThan</code>), comparing a Student to an Instructor compiles fine and then dies with <code>panic: interface conversion: main.orderable is main.Instructor, not main.Student</code>. Run with Go 1.24.</p>
+</section>
+<section class="note" id="gen-types">
+  <span class="tag">generics</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Generic types and functions</h2>
+
+
+  <p>The deck frames Go's stated goals as <strong>clarity of code when read, fast compile times, fast execution
+  times</strong>. Originally you couldn't have generics and all three, "but CS language theory advances."</p>
+  <p>Generics use <strong>square brackets</strong> around the type parameter:</p>
+<pre><code>type BinTreeNode[T any] struct {
+    value T
+    left  *BinTreeNode[T]
+    right *BinTreeNode[T]
+}</code></pre>
+  <p>The compiler accepts any type for <code>T</code>, but once it determines the concrete type (type inference), all the
+  other nodes must be that same type or you get a compiler error. You then implement insert, delete and find
+  <strong>once</strong> for <code>BinTreeNode</code>.</p>
+  <h3>Generic functions</h3>
+  <p>The slide's example comes from the generics proposal (and the book): a <code>Map</code> function with two type
+  parameters, <code>T1</code> and <code>T2</code>. It works on slices of any type.</p>
+<pre><code>// Map turns a []T1 to a []T2 using a mapping function.
+func Map[T1, T2 any](s []T1, f func(T1) T2) []T2 {
+    r := make([]T2, len(s))
+    for i, v := range s {
+        r[i] = f(v)
+    }
+    return r
+}</code></pre><p><span class="src src-external">external</span> Calling <code>Map([]int{1, 2, 3}, func(i int) string { return fmt.Sprint(i * 10) })</code> gives <code>[10 20 30]</code>; the compiler infers <code>T1=int</code> and <code>T2=string</code>. I ran it. Also, a mismatch is caught at compile time: calling <code>n.Set("hello")</code> on a <code>Node[int]</code> fails with <code>cannot use "hello" (untyped string constant) as int value</code>, which is exactly the checking the interface tree lost.</p>
+</section>
+<section class="note" id="gen-constraints">
+  <span class="tag">generics</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Constraints: any is rarely enough</h2>
+
+
+  <p>"Often you don't want <code>any</code> as the interface type," so you create a <strong>generic interface</strong>
+  that says what the type must be able to do:</p>
+<pre><code>type difference[T any] interface {
+    getDifference(T) float64
+}
+
+func getBiggestDifference[T difference[T]](sliceOfStuff []T, item T) T {
+    var biggest T
+    for _, v := range sliceOfStuff {
+        if v.getDifference(item) &gt; biggest.getDifference(item) {
+            biggest = v
+        }
+    }
+    return biggest
+}</code></pre>
+  <p>Now <code>getBiggestDifference</code> works on any type that implements <code>getDifference</code>, as long as
+  every item in the slice is the same type. The slides give two types to try it on.</p>
+  <ul>
+    <li><strong>Point</strong> (<code>x, y float64</code>): use Pythagoras, the standard distance formula.</li>
+    <li><strong>Rectangle</strong> (<code>topLeft point</code>, <code>width</code>, <code>height</code>): candidate differences are top-left distance, perimeter difference, or area difference.</li>
+  </ul>
+  <p>The slide implements the area version as
+  <code>r.width * r.height - item.width*item.height</code> and asks what could go wrong. Answer: <strong>a big negative
+  difference will not show up</strong>, so adjust it to return an absolute value.</p><p><span class="src src-external">external</span> I ran this. With rectangles of area 1, 100 and 4 against an exemplar of area 25, the slide version returns the 100 one, which is fine. With only small rectangles (area 1 and 4) it returns the area-4 one, the least negative, not the most different. One more thing to know: <code>var biggest T</code> is the zero value of <code>T</code>, so the first comparison is against a zero rectangle (area 0, difference -25 here), not against the first item. Using <code>math.Abs</code> fixes the negative case; starting <code>biggest</code> from <code>sliceOfStuff[0]</code> (after checking the slice isn't empty) fixes the baseline.</p>
+</section>
+<section class="note" id="gen-terms">
+  <span class="tag">generics</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Type terms and the tilde</h2>
+
+
+  <p>Generics can also constrain by a <strong>set of related types</strong>. The example from the book:</p>
+<pre><code>type Integer interface {
+    ~int | ~int8 | ~int16 | ~int32 | ~int64 |
+        ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
+}
+
+func divAndRemainder[T Integer](num, denom T) (T, T, error) {
+    if denom == 0 {
+        return 0, 0, errors.New("cannot divide by zero")
+    }
+    return num / denom, num % denom, nil
+}</code></pre>
+  <ul>
+    <li>This sort of interface <strong>can only be used with generics</strong>. It matches any of the or-ed types.</li>
+    <li>The <code>~</code> means a type whose <em>underlying type</em> is that type is allowed. The slides call this "a type alias is allowed".</li>
+  </ul>
+  <p>With <code>type score int</code> and two <code>score</code> variables, <code>divAndRemainder(a, b)</code> works only
+  because of the <code>~</code>. Without it the type would have to be exactly <code>int</code>. The slide's "big issue" is
+  <strong>enums</strong>, which in Go are usually a named integer type like this.</p><p><span class="src src-external">external</span> Verified: with <code>~int</code> the call on <code>score</code> values gives <code>3 1 &lt;nil&gt;</code> and <code>divAndRemainder(int16(100), int16(7))</code> gives <code>14 2</code> as an <code>int16</code>. Remove the tildes and the compiler says <code>score does not satisfy Integer (possibly missing ~ for int in Integer)</code>. A small correction to the slide's wording: a defined type like <code>type score int</code> isn't a type alias (that would be <code>type score = int</code>). It is a new type with the same underlying type, and that is what <code>~</code> admits.</p>
+</section>
+<section class="note" id="gen-ordered">
+  <span class="tag">generics</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>A generic tree that can compare</h2>
+
+
+  <p>The slide's <code>BinTreeNode[T any]</code> can store values but can't order them, because <code>any</code> doesn't
+  promise that <code>&lt;</code> works. (The slide text says each <code>T</code> must "implement the orderable interface", but its code
+  still says <code>any</code>.) Two options: constrain <code>T</code> with a method interface like <code>difference</code> above, or
+  use a ready-made constraint.</p><p><span class="src src-external">external</span> The standard library has <code>cmp.Ordered</code> (Go 1.21 and later), covering all the ordered built-in types, so <code>&lt;</code> works. This version compiles and runs under Go 1.24:</p><pre><code>type BinTreeNode[T cmp.Ordered] struct {
+    value T
+    left  *BinTreeNode[T]
+    right *BinTreeNode[T]
+}
+
+func (n *BinTreeNode[T]) Insert(v T) *BinTreeNode[T] {
+    if n == nil {
+        return &amp;BinTreeNode[T]{value: v}
+    }
+    if v &lt; n.value {
+        n.left = n.left.Insert(v)
+    } else {
+        n.right = n.right.Insert(v)
+    }
+    return n
+}
+
+func (n *BinTreeNode[T]) Contains(v T) bool {
+    if n == nil {
+        return false
+    }
+    switch {
+    case v == n.value:
+        return true
+    case v &lt; n.value:
+        return n.left.Contains(v)
+    default:
+        return n.right.Contains(v)
+    }
+}</code></pre><p>Inserting 5, 2, 8, 1, 9 and walking in order prints <code>1 2 5 8 9</code>. The same code works for <code>string</code>. For a <code>Student</code> tree you would use the method-interface approach, since structs have no <code>&lt;</code>.</p>
+</section>
+<section class="note" id="gen-idiom">
+  <span class="tag">generics</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>No operator overloading, and idiomatic Go</h2>
+
+
+  <h3>Operator overloading</h3>
+  <ul>
+    <li><strong>Operator overloading</strong> lets you redefine a language's operators for your own type (Python and C++ support it, Java does not). Low hanging fruit: <code>+ - * /</code>; also <code>&lt;&lt;</code> in C++.</li>
+    <li>It is closely related to generics, but <strong>Go did not add it with generics, "and will not."</strong></li>
+    <li>The reason on the slide: Go has few keywords but a lot of operators, and this is about readability.</li>
+  </ul>
+  <h3>Changes to idiomatic Go</h3>
+  <p>"Idiomatic Go" is Go written the way it is supposed to be written, like being "pythonic". After generics:</p>
+  <ul>
+    <li>Don't use <code>interface{}</code>; use <code>any</code>.</li>
+    <li>You don't have to use <code>float64</code> for all numbers if you aren't sure. Whole numbers can use something like the <code>Integer</code> constraint above.</li>
+  </ul>
+  <p>Reading: chapter 8 of Jon Bodner's <em>Learning Go</em>.</p>
+</section>
+    </div>
+    <div class="chapter" id="ch-context" data-title="Context and TUIs" data-num="17">
+      <header class="chapter-head"><span class="chapter-num">Chapter 17</span><h2 class="chapter-title">Context and TUIs</h2><p>Part 10 slides: the context package, terminal user interfaces with tview</p></header>
+<section class="note" id="ctx-intro">
+  <span class="tag">context</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>What context is for</h2>
+
+
+  <p>Reading: chapter 14 of the book (at least the general idea and the cancellation sections). The instructor gives
+  "a fairly high level overview" because none of the grad students used contexts in their projects.</p>
+  <ul>
+    <li><code>context</code> was added in 2014 as an add-on in the <code>x/</code> packages and promoted into the standard library in 2016, well after Go 1.0.</li>
+    <li>That's why many standard library functions come in two versions, such as <code>http.NewRequest(...)</code> and <code>http.NewRequestWithContext(...)</code>.</li>
+    <li>It was introduced so servers could handle <strong>metadata on requests</strong>, which comes in two forms: data needed to process a request, and data needed to know when to say "never mind."</li>
+  </ul>
+</section>
+<section class="note" id="ctx-interface">
+  <span class="tag">context</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>The Context interface</h2>
+
+
+  <p><code>Context</code> is an interface, but you very rarely want to implement your own.</p>
+<pre><code>type Context interface {
+    Deadline() (deadline time.Time, ok bool)
+    Done() &lt;-chan struct{}
+    Err() error
+    Value(key any) any
+}</code></pre>
+  <ul>
+    <li><code>Deadline()</code> returns the expected completion or timeout time, and a bool that is true if there is a deadline.</li>
+    <li><code>Done()</code> returns a channel that is closed when the work is done or cancelled. It may be nil if the context can't be cancelled.</li>
+    <li><code>Err()</code> returns nil until the <code>Done()</code> channel is closed, then <code>Canceled</code> or <code>DeadlineExceeded</code>.</li>
+    <li><code>Value(key)</code> returns the value for a key. The slides note that searching keys is linear, not a hash table, so a context should hold only a small number of values.</li>
+  </ul>
+</section>
+<section class="note" id="ctx-factories">
+  <span class="tag">context</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Factory functions that make contexts</h2>
+
+
+  <p>A <strong>factory function</strong> creates an object that meets an interface, often without the caller knowing the
+  concrete type. The slides use Python (which technically has no constructors, only factory functions that call
+  <code>__init__</code>) and Java's <code>iterator()</code> as examples.</p>
+  <ul>
+    <li><code>context.Background()</code>: an empty, non-nil context. The usual top-level context, no timeout, no values.</li>
+    <li><code>context.WithCancel(parent)</code>: returns a context and a <em>cancel function</em> that closes the <code>Done</code> channel.</li>
+    <li><code>context.WithDeadline(parent, t)</code>: closes <code>Done</code> automatically when the time <code>t</code> passes (it had better be in the future).</li>
+    <li><code>context.WithTimeout(parent, d)</code>: adds the duration to the current time and calls <code>WithDeadline</code>.</li>
+    <li><code>context.WithValue(parent, key, value)</code>: three parameters, adds the pair.</li>
+  </ul>
+  <p>Values should not refer to something that lives past this transaction. No database connection; yes a cookie value, yes a UUID
+  (the book says Microsoft GUID) that identifies the user. <code>Value()</code> returns an <code>any</code>, which means
+  <strong>no type information</strong>, so you usually have to type-assert it. It also returns a second ok boolean when you use the comma-ok form.</p>
+</section>
+<section class="note" id="ctx-example">
+  <span class="tag">context</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Cancelling a request with a deadline</h2>
+
+
+  <p>Slides 13 and 15 show a program that does an HTTP request to a Studio Ghibli API and races it against a timer in a
+  <code>select</code>: one case <code>time.After(...)</code>, the other <code>&lt;-ctx.Done()</code>. The first uses
+  <code>WithCancel</code> and cancels from a goroutine that runs a long process; the second uses <code>WithDeadline</code>
+  with a one second duration. (The code images come from a dev.to article linked on the slide.)</p><p><span class="src src-external">external</span> The Ghibli API from the slides isn't reachable from my test environment, so here is a version I ran against a local test server that takes 300 ms to answer. The point to notice: passing the context into the request means <code>Do</code> itself stops waiting, no extra <code>select</code> needed.</p><pre><code>srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    time.Sleep(300 * time.Millisecond)
+    fmt.Fprint(w, "done")
+}))
+defer srv.Close()
+
+ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+defer cancel() // always call cancel to release resources
+req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL, nil)
+_, err := http.DefaultClient.Do(req)
+fmt.Println(err)                                         // Get "http://127.0.0.1:...": context deadline exceeded
+fmt.Println(errors.Is(err, context.DeadlineExceeded))    // true</code></pre><p>I also checked the method behavior from the slides: <code>Background()</code> has no deadline (ok is false) and a nil <code>Done()</code>; after <code>cancel()</code>, <code>Err()</code> is <code>context canceled</code>; after a deadline passes it is <code>context deadline exceeded</code>; <code>WithValue</code> comes back as an <code>any</code> holding a <code>string</code> and a missing key gives <code>nil</code>, so the comma-ok assertion reports false. Tip: use your own named type for keys (like <code>type keyType string</code>) so keys from different packages can't collide.</p>
+</section>
+<section class="note" id="tui-intro">
+  <span class="tag">tui</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>TUIs: Terminal User Interfaces</h2>
+
+
+  <p>A <strong>TUI</strong> is more than a command line interface: it runs in the terminal but gives you a user interface.
+  A lot of software runs on the command line of some server, and it could run as a TUI there.</p>
+  <ul>
+    <li>Go seems like a good match, since so much Go runs on the back end of servers.</li>
+    <li>In the awesome-go list, the TUI libraries and helpers section is several times as long as the GUI section (some are older).</li>
+    <li>Two years before the deck, the two most widely used were <strong>bubbletea</strong> (<code>charmbracelet/bubbletea</code>, a functional style) and <strong>tview</strong> (<code>rivo/tview</code>, object-oriented-ish).</li>
+    <li>tview is still widely used, but also often forked, with fewer new tutorials since it is mature. Up and coming (and helpfully named): <code>go-tui</code> and <code>gotui</code>.</li>
+  </ul>
+  <p>The class looks at tview first.</p>
+</section>
+<section class="note" id="tui-tview">
+  <span class="tag">tui</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>tview widgets</h2>
+
+
+  <ul>
+    <li><strong>Application</strong> (<code>tview.NewApplication()</code>): encapsulates the run loop, holds the main widget, and holds app-wide preferences.</li>
+    <li><strong>InputField</strong>: a type-able input with a label and optionally sample text.</li>
+    <li><strong>Form</strong>: holds multiple interface elements; "it might have been called screen in another era."</li>
+    <li><strong>Checkbox</strong>: a true/false value in the UI.</li>
+    <li><strong>Buttons</strong>: there is a <code>NewButton</code>, but buttons don't implement the <code>FormItem</code> interface, so on the form call <code>AddButton(text, func)</code> and then set the style for all buttons at once.</li>
+  </ul>
+<pre><code>dataDisplay.Company = tview.NewInputField()
+dataDisplay.Company.SetLabel("Company:")
+dataDisplay.Company.SetFieldWidth(30)
+
+form := tview.NewForm()
+form.SetBorder(true)
+form.AddFormItem(dataDisplay.Company)
+
+dataDisplay.IsUSA = tview.NewCheckbox()
+dataDisplay.IsUSA.SetLabel("Is US Job:")
+dataDisplay.IsUSA.SetChecked(firstItem[3] == "us")
+
+form.AddButton("Previous", moveToPrev)
+form.AddButton("Next", moveToNext)
+form.AddButton("Quit", app.Stop)
+form.SetButtonBackgroundColor(tcell.ColorDarkGoldenrod)</code></pre>
+  <h3>Responding to user input</h3>
+  <p>Usually the keyboard, though the mouse is possible. Handle your part of the event and return the event:</p>
+<pre><code>app.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+    if event.Rune() == 'q' {
+        app.Stop()
+    }
+    return event
+})</code></pre>
+</section>
+<section class="note" id="tui-demo">
+  <span class="tag">tui</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>The sample application</h2>
+
+
+  <p>The class demo is <code>github.com/jsantore/TUIdemo</code>, "the simplest real application I could put together",
+  run from the command line rather than the run button in GoLand. It reads job data from an Excel file with
+  <code>excelize</code> (the same library as the Excel chapter), shows one row at a time in a form (company, job title, location,
+  a US-job checkbox), and has Previous, Next and Quit buttons.</p><p><span class="src src-external">external</span> I read the repo's <code>TUIdemo1.go</code> (about 116 lines). Its shape: <code>getData</code> opens <code>JobData.xlsx</code> and returns <code>[][]string</code> from the sheet <code>"Comp490 Jobs"</code>; <code>main</code> drops the header row; <code>makeDataDisplay</code> builds the fields; <code>moveToPrev</code> and <code>moveToNext</code> are closures over the data slice (that's why they're closures, so they can use <code>dataToDisplay</code>) that change <code>currentItem</code>, clamp it at the ends (the code comments ask "should we loop around?"), and refill the fields. The module needs <code>tcell/v2</code>, <code>tview</code> and <code>excelize/v2</code>; I can't download modules in my environment, so I did not compile or run it.</p><p><strong>Class discussion:</strong> "Go: what is it good for?" The slide links an InfoWorld article, "What's the Go language really good for?", and asks you to weigh it against the uses the course has covered.</p>
+</section>
+    </div>
+    <div class="chapter" id="ch-testing" data-title="Testing and CI" data-num="18">
+      <header class="chapter-head"><span class="chapter-num">Chapter 18</span><h2 class="chapter-title">Testing and CI</h2><p>Part 11 slides: go test, table and fuzz tests, GitHub Actions</p></header>
+<section class="note" id="test-why">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Automated testing: why</h2>
+
+
+  <p>Reading: chapter 15 of the book. Its first line, quoted on the slide: "since the 2000s the widespread adoption of automated
+  testing has probably done more to improve code quality than any other software engineering technique."</p>
+  <h3>Test Driven Development</h3>
+  <ul>
+    <li>Tests come first, before you write code. The <strong>purist</strong> version: write a test before you do anything, even before installing the web app libraries, and only write real code when a test fails.</li>
+    <li>The key is that the tests are <strong>automated</strong>. Some people now say "automated tests" rather than TDD.</li>
+    <li>The instructor isn't a TDD person, but says automated tests of some sort are more or less mandatory today: turn your specs into tests, write them, write the code, run the tests, and rerun all tests every time you change anything and build.</li>
+    <li>Tests are an extension of the compiler's ability to catch errors, and it's always better to let the compiler catch the error.</li>
+  </ul>
+  <h3>Kinds of tests</h3>
+  <ul>
+    <li><strong>Unit tests</strong>: item by item, function by function. (Then you run into "what is an item?")</li>
+    <li><strong>Functional tests</strong>: does the app do what it is supposed to do?</li>
+    <li><strong>Acceptance tests</strong>: does the app do what the client thinks it is supposed to do?</li>
+  </ul>
+</section>
+<section class="note" id="test-unit">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Unit tests, mocks, and LLMs</h2>
+
+
+  <ul>
+    <li>A unit test checks the smallest testable part: functions, methods, sometimes the whole public interface of a class.</li>
+    <li>Traditionally each is done <strong>in isolation</strong>: if your class relies on a database, mock the database. Recently there have been conference talks pushing back on mocks, where each unit's test includes its dependencies. "We'll see if this takes."</li>
+    <li>Tools by language: JUnit (the grandaddy, by Kent Beck and Erich Gamma, major updates in JUnit 5), Cheat for C, Googletest for C++, PyUnit for Python (older, based on JUnit), pytest (modern, no giant test classes), and built in for newer languages like Go and Rust.</li>
+  </ul>
+  <h3>Tests in the era of LLMs</h3>
+  <p>Tests are increasingly written by LLMs. If written before the code from the specs, that might work. But they are often written
+  after the code by the same LLM, and then they are usually a brittle test of the then-current implementation, "same as the worst
+  human written tests."</p>
+  <p>The deck also asks why internal "bug bounty" programs end quickly at tech companies, which the instructor leaves for discussion.</p>
+</section>
+<section class="note" id="test-go-basics">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Tests in Go</h2>
+
+
+  <ul>
+    <li>Testing is built into Go. Put tests in a file ending in <code>_test.go</code>, e.g. <code>databaseDemo_test.go</code> for <code>databaseDemo.go</code>. It isn't compiled into the final product.</li>
+    <li>Same folder and package as the production code, <em>or</em> package <code>folderName_test</code>, in which case you can only test exported functionality.</li>
+    <li>Import the <code>testing</code> package in each test file.</li>
+    <li>Test functions start with <code>Test</code> followed by a capital letter (PascalCase), and take exactly one parameter, a <code>*testing.T</code>, conventionally named <code>t</code>: <code>func TestOpenDataBase(t *testing.T)</code>.</li>
+  </ul>
+  <h3>Running</h3>
+<pre><code>go test XXX_test.go   # tests in just that file
+go test               # all tests in the current directory
+go test ./...         # current directory and all subdirectories</code></pre>
+  <h3>Reporting failures: the "Unix way"</h3>
+  <p>Everything works: no feedback. Something went wrong: show it. <code>t.Error(msg1, msg2)</code> fails the test and
+  concatenates its arguments. <code>t.Errorf</code> works like <code>Printf</code> (format string with <code>%s</code>,
+  <code>%d</code>, <code>%f</code>, then a value for each; see the top of page 373).</p>
+</section>
+<section class="note" id="test-setup">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Setup, teardown, and test data</h2>
+
+
+  <p><strong>Setup and teardown</strong> mean building state for a series of tests (maybe a database), letting all tests use it, and cleaning up after.</p>
+<pre><code>func TestMain(m *testing.M) {
+    // create state here
+    exitVal := m.Run() // this runs the tests
+    // clean up whatever was created here
+    os.Exit(exitVal)
+}</code></pre>
+  <ul>
+    <li><code>TestMain</code> takes a <code>*testing.M</code>. Code before <code>m.Run()</code> runs before any test, code after runs after all tests.</li>
+    <li><code>m.Run()</code> runs all the tests in all the test files of the current package/folder.</li>
+    <li>You can only have <strong>one <code>TestMain</code> per package</strong>, and it is called once per test run.</li>
+    <li><code>t.Cleanup(func)</code>: takes a function (usually a closure) and runs it when that test finishes, "a little like a deferred function in tests." Use <code>TestMain</code> for resources for all tests and <code>t.Cleanup</code> for one test's resources.</li>
+    <li>A package can have a <code>testdata</code> subfolder; a relative file path used in a test resolves from the package's folder, so each package has its own <code>testdata</code>.</li>
+  </ul><p><span class="src src-external">external</span> Checked by running: <code>TestMain</code> printed its setup line once before the tests and its teardown line once after, and the <code>t.Cleanup</code> function ran right after its test finished. Failure output looks like <code>abs_test.go:30: Abs(-1) = 1; want 2</code> then <code>FAIL</code>.</p>
+</section>
+<section class="note" id="test-speed">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Speed: caching and parallel tests</h2>
+
+
+  <h3>Go caches test results</h3>
+  <p>Once the full suite passes, the results are cached. Running the tests again won't rerun them; it only reports results, unless the
+  production code changes or the test code changes in that package. That can speed up continuous integration a lot.</p><p><span class="src src-external">external</span> Seen directly: the first <code>go test</code> printed <code>ok  t  0.002s</code> and the immediate second run printed <code>ok  t  (cached)</code>.</p>
+  <h3>Parallel tests</h3>
+  <p>Another speedup is running tests concurrently: make <code>t.Parallel()</code> the first line of the test, then write the test. The slide
+  asks, "What do you have to consider?" The obvious answer, from the concurrency chapter: tests that run at the same time must not
+  share and modify the same state (a shared database, a file, a global).</p>
+</section>
+<section class="note" id="test-table">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Table tests</h2>
+
+
+  <p>One of the neat Go mechanisms. At the start of the test function:</p>
+  <ol>
+    <li>Create a struct holding the test data and, as its last item, the expected output (sometimes an expected error message too).</li>
+    <li>Make a slice of literals of that struct.</li>
+    <li>Loop over the slice, apply the test, and check each outcome.</li>
+  </ol>
+  <p>The example, from LWN (<code>lwn.net/Articles/821358/</code>):</p>
+<pre><code>func TestAbs(t *testing.T) {
+    tests := []struct {
+        input    int
+        expected int
+    }{
+        {1, 1},
+        {0, 0},
+        {-1, 1},
+        {-maxInt, maxInt},
+        {maxInt, maxInt},
+    }
+    for _, test := range tests {
+        actual := Abs(test.input)
+        if actual != test.expected {
+            t.Errorf("Abs(%d) = %d; want %d", test.input, actual, test.expected)
+        }
+    }
+}</code></pre><p>The class then looks at the more interesting example on page 381 of the book.</p><p><span class="src src-external">external</span> I ran this test (with <code>const maxInt = math.MaxInt</code> and a simple <code>Abs</code>) and it passes. Note <code>-maxInt</code> is used rather than the minimum int, because negating the minimum int overflows back to itself. If you later want a name for each case, a common variant adds a <code>name string</code> field and uses <code>t.Run(name, ...)</code> subtests.</p>
+</section>
+<section class="note" id="test-cmp">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>go-cmp: comparing structs</h2>
+
+
+  <p>The slide's question: what does it mean for two students to be "equivalent"? Take</p>
+<pre><code>type Student struct {
+    Name       string
+    Age        int
+    GPA        float64
+    NumCredits int
+    Major      string
+}</code></pre>
+  <p>For checking a computer science scholarship, maybe only the last three fields matter (GPA, credits, major).</p>
+  <ul>
+    <li><code>cmp.Diff(a, b)</code> takes two values. By default it returns <code>""</code> if all fields are equal and otherwise a string showing the differences.</li>
+    <li>With a third parameter, a function taking two of the same struct and returning a bool (a <code>cmp.Comparer</code>), you define what "equal" means.</li>
+    <li>A comparer must be <strong>symmetric</strong> (parameter order doesn't matter), <strong>deterministic</strong> (same answer every time for the same two structs) and <strong>pure</strong> (can't modify its parameters).</li>
+  </ul><p><span class="src src-external">external</span> <code>go-cmp</code> is <code>github.com/google/go-cmp/cmp</code>, a third-party module. I couldn't download it in my environment, so I did not run <code>cmp.Diff</code> and haven't verified the third-parameter form. In the library's documented API, a comparer is passed as an option, <code>cmp.Diff(a, b, cmp.Comparer(func(x, y Student) bool {...}))</code>. Check the package docs before relying on it.</p>
+</section>
+<section class="note" id="test-coverage">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Coverage and fuzz tests</h2>
+
+
+  <h3>Test coverage</h3>
+  <p>Coverage is the percent of production code exercised by tests. Some people want 100%; some want 100% on the critical path and less
+  elsewhere. The slide gives the command as <code>go test -v -cover -html=testreport.html</code>.</p><p><span class="src src-external">external</span> That exact command doesn't work: <code>go test</code> has no <code>-html</code> flag (I got <code>flag provided but not defined: -html</code>). What does work: <code>go test -cover</code> prints the percent (I got <code>coverage: 75.0% of statements</code> on a small package with one untested function), and for an HTML report run <code>go test -coverprofile=c.out</code> and then <code>go tool cover -html=c.out -o testreport.html</code>.</p>
+  <h3>Fuzz tests</h3>
+  <ul>
+    <li>Go has built-in fuzzing: the test data is mutated slightly in the hope of triggering an error, "much like your users might."</li>
+    <li>Name it <code>FuzzXXXX</code> and take one parameter, a <code>*testing.F</code>. Build a slice of test data (like a table test) and call <code>f.Add</code> for each.</li>
+    <li>Run normally, it is a standard unit test over the seed data. Run with <code>go test -fuzz=FuzzQuestion3</code> and it mutates the seeds.</li>
+    <li>Only one fuzz test can run at a time, since it is CPU and disk intensive.</li>
+  </ul><p><span class="src src-external">external</span> A minimal shape that compiled and ran for me (it needs <code>f.Fuzz</code> with a function that takes <code>*testing.T</code> plus the fuzzed values):</p><pre><code>func FuzzAbs(f *testing.F) {
+    for _, s := range []int{0, 1, -1} {
+        f.Add(s)
+    }
+    f.Fuzz(func(t *testing.T, x int) {
+        if Abs(x) &lt; 0 &amp;&amp; x != math.MinInt {
+            t.Errorf("negative Abs(%d)", x)
+        }
+    })
+}</code></pre><p>I ran it with <code>go test -run='^$' -fuzz=FuzzAbs -fuzztime=2s</code>; it did about 112,000 executions in 2 seconds and passed. Without <code>-fuzztime</code> it runs until it finds a failure or you stop it.</p>
+</section>
+<section class="note" id="ci-intro">
+  <span class="tag">testing</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>Continuous integration and GitHub Actions</h2>
+
+
+  <p><strong>Continuous integration (CI)</strong>: every time you commit code to version control, the entire project is built and tested.
+  Compare the older approach, where a group built and tested its own piece (maybe a library) in isolation, with only occasional
+  "gold master" style builds. With tests running on every commit, push or pull request, you are either fairly confident the new changes
+  don't break the project, or you find out about the breaks right away.</p>
+  <ul>
+    <li>Systems the class has seen: Jenkins, TravisCI, CircleCI, JetBrains TeamCity, CodeShip, Bamboo.</li>
+    <li>Today the two top cloud git servers include CI: GitLab for years, and GitHub with <strong>GitHub Actions</strong>, made free in August 2019 for everyone. The class uses GitHub, partly because the JetBrains integration is really good and the GitLab one is "so-so".</li>
+  </ul>
+  <h3>Adding Actions to a Go repository</h3>
+  <p>Click the <strong>Actions</strong> tab, then pick the prebuilt <strong>Go</strong> workflow. The slide shows the default file starting like this:</p>
+<pre><code>name: Go
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.20'</code></pre>
+  <ul>
+    <li>It is small. It triggers on pushes and pull requests to the branch named (here <code>master</code>; use <code>main</code> if your default branch is called that).</li>
+    <li>The slide notes <code>gofmt</code> is no longer run. It assumes you have formatted your code already, but tests are run, which is what makes it valuable.</li>
+    <li>If tests fail, all collaborators get a "screaming email."</li>
+    <li>Then make a commit and see the results in the Actions tab.</li>
+  </ul><p><span class="src src-external">external</span> The slide cuts the file off after the Go setup step. As I remember it, GitHub's Go template continues with a build step and a test step (<code>go build -v ./...</code> and <code>go test -v ./...</code>), but I couldn't open the template from here, so check the generated file on GitHub. The action versions and the Go version on the slide (<code>v3</code>, <code>v4</code>, <code>1.20</code>) are from when the deck was made; the template GitHub offers you today may use newer ones, and your <code>go.mod</code> Go version should match what you set here.</p><p>The News slide links the JetBrains 2026 Go ecosystem survey: <code>blog.jetbrains.com/go/2026/11/10/state-of-golang-2026/</code>.</p>
+</section>
+    </div>
+    <div class="chapter" id="ch-caching" data-title="Caching" data-num="19">
+      <header class="chapter-head"><span class="chapter-num">Chapter 19</span><h2 class="chapter-title">Caching</h2><p>Part 20 slides: what caches are, lookup tables, memoizing recursion</p></header>
+<section class="note" id="cache-what">
+  <span class="tag">caching</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>What is caching?</h2>
+
+
+  <p>Caching is "at very least OS adjacent." Where does the OS use it? Memory page locations (the <strong>TLB</strong> is a kind of cache),
+  the memory pages themselves in the L1/L2 hardware caches, and memory maps of files that are read in. It's also used a lot in "real software."</p>
+  <p>The definition on the slide is from AWS: "In computing, a cache is a high-speed data storage layer which stores a subset of data,
+  typically transient in nature, so that future requests for that data are served up faster than is possible by accessing the data's
+  primary storage location. Caching allows you to efficiently reuse previously retrieved or computed data."</p>
+  <h3>Caches in software development</h3>
+  <ul>
+    <li><strong>Browser web cache</strong>: recently visited pages and their assets (images and so on) saved on local disk, so you don't download them again. No big deal on 5G or fiber, a much bigger deal on 2G cellular or rural satellite internet.</li>
+    <li><strong>Cloudflare</strong> is a giant web cache: you have one server, Cloudflare has many, and your users connect to a mirror near them, so your site is as fast in New York as in New Zealand.</li>
+    <li><strong>Redis</strong> (<code>redis.io</code>) mirrors your database or other large data store in memory so you don't pay the price of going to disk.</li>
+  </ul>
+</section>
+<section class="note" id="cache-lookup">
+  <span class="tag">caching</span>
+  <span class="src src-slides">slideshow</span>
+  <h2>A simple cache: the lookup table</h2>
+
+
+  <p>The first really simple cache is a <strong>lookup table</strong>:</p>
+  <ol>
+    <li>You calculate a result that perhaps takes time.</li>
+    <li>Store it in the table.</li>
+    <li>When you need it, check whether it is already in the table. If so use it; if not, calculate it and add it.</li>
+  </ol>
+  <p>The slides revisit the classic recursion examples, Fibonacci and factorial. Factorial: n! = n*(n-1)*...*1 (5! = 5*4*3*2*1).
+  Fibonacci: fib(1) = 1, fib(2) = 1, fib(n) = fib(n-1) + fib(n-2), giving 1, 1, 2, 3, 5, 8, 13...</p>
+  <p>The driver function (typed in live in the class) reads a number from the keyboard and prints its Fibonacci number:</p>
+<pre><code>func main() {
+    reader := bufio.NewReader(os.Stdin)
+    fmt.Print("calculate which fibonacci number:")
+    text, err := reader.ReadString('\n')
+    if err != nil {
+        log.Fatal("error reading - giving up ", err)
+    }
+    text = strings.TrimSpace(text)
+    num, err := strconv.Atoi(text)
+    if err != nil {
+        log.Fatal("you didn't put in an int - giving up ", err)
+    }
+    fmt.Println("Fib of ", num, " is ", fib(num))
+}</code></pre>
+  <p>The deck stops after comparing the performance of the plain recursive version against a cached version ("you could use a lookup
+  table to cache the results"). The class code isn't on the slides, so here is my version of both.</p><p><span class="src src-external">external</span> Both versions below compile and run. The plain recursive version makes the same calls over and over; I counted them: fib(10) makes 109 calls, fib(20) makes 13,529 and fib(30) makes 1,664,079. Plain <code>fib(40)</code> took long enough to notice, and the cached one was instant. A map works as the lookup table, which is more convenient in Go than the array the slide mentions because the keys can be sparse.</p><pre><code>func fib(n int) int {
+    if n &lt;= 2 {
+        return 1
+    }
+    return fib(n-1) + fib(n-2)
+}
+
+var cache = map[int]int{}
+
+func fibCached(n int) int {
+    if n &lt;= 2 {
+        return 1
+    }
+    if v, ok := cache[n]; ok {
+        return v // already calculated
+    }
+    v := fibCached(n-1) + fibCached(n-2)
+    cache[n] = v // remember it for next time
+    return v
+}</code></pre><p><span class="src src-external">external</span> Two cautions. The cached version fills a plain global map, so it isn't safe to call from several goroutines at once (you'd need a <code>sync.Mutex</code> or <code>sync.Map</code>). And <code>int</code> overflows: <code>fibCached(90)</code> is correct (<code>2880067194370816120</code>) but <code>fibCached(93)</code> wraps around to a negative number on a 64-bit machine.</p>
+</section>
+    </div>
+    <div class="chapter" id="ch-industry" data-title="CS in industry" data-num="20">
+      <header class="chapter-head"><span class="chapter-num">Chapter 20</span><h2 class="chapter-title">CS in industry</h2><p>LLMs, jobs, podcast, PIPs</p></header>
 <section class="note" id="llm-discussion">
   <span class="tag">industry</span>
   <span class="src src-slides">slideshow</span>
@@ -4794,8 +5425,8 @@ faceRegion.Close()</code></pre>
 </section>
     </div>
 
-    <div class="chapter" id="ch-projects" data-title="Projects and examples" data-num="17">
-      <header class="chapter-head"><span class="chapter-num">Chapter 17</span><h2 class="chapter-title">Projects and examples</h2><p>In-class work and Project 1</p></header>
+    <div class="chapter" id="ch-projects" data-title="Projects and examples" data-num="21">
+      <header class="chapter-head"><span class="chapter-num">Chapter 21</span><h2 class="chapter-title">Projects and examples</h2><p>In-class work and Project 1</p></header>
     <section class="note" id="first-project">
       <span class="tag">example</span>
       <span class="src src-inclass">in-class assignment</span>
@@ -5146,8 +5777,8 @@ Quitting Program!</code></pre>
 </section>
     </div>
 
-    <div class="chapter" id="ch-quiz" data-title="Quiz reviews" data-num="18">
-      <header class="chapter-head"><span class="chapter-num">Chapter 18</span><h2 class="chapter-title">Quiz reviews</h2><p>Quiz 2 (22/30) and Quiz 3 (21/30), corrected</p></header>
+    <div class="chapter" id="ch-quiz" data-title="Quiz reviews" data-num="22">
+      <header class="chapter-head"><span class="chapter-num">Chapter 22</span><h2 class="chapter-title">Quiz reviews</h2><p>Quiz 2 (22/30) and Quiz 3 (21/30), corrected</p></header>
 <section class="note" id="quiz2-overview">
   <span class="tag">quiz</span>
   <span class="src src-quiz">quiz</span>
@@ -5383,8 +6014,8 @@ fmt.Println(p.calculatePay(), q.calculatePay()) // 200 60</code></pre>
 </section>
     </div>
 
-    <div class="chapter" id="ch-practice" data-title="Practice questions" data-num="19">
-      <header class="chapter-head"><span class="chapter-num">Chapter 19</span><h2 class="chapter-title">Practice questions</h2><p>Twenty-one traced questions with answers</p></header>
+    <div class="chapter" id="ch-practice" data-title="Practice questions" data-num="23">
+      <header class="chapter-head"><span class="chapter-num">Chapter 23</span><h2 class="chapter-title">Practice questions</h2><p>Twenty-one traced questions with answers</p></header>
     <section class="note" id="practice-intro">
       <span class="tag">practice</span>
       <span class="src src-practice">practice question</span>
