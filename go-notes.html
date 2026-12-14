@@ -7252,6 +7252,210 @@ fmt.Println(safeDiv(1, 0))  // 0 recovered: runtime error: integer divide by zer
   <h3>Q3: why would OpenCV use bit flags in an int rather than booleans, even in the 2020s? (10/10)</h3>
   <p>In Go a boolean takes <strong>1 byte</strong>, so if you need 16 flags and open hundreds of windows, it adds up. Packing flags into the bits of one integer uses far less memory, and you set and check them with bitwise OR and AND. Full notes: <a href="#cv-bitflags">bit flags</a>.</p>
 </section>
+<section class="note" id="midterm-overview">
+  <span class="tag">quiz</span>
+  <span class="src src-quiz">midterm</span>
+  <h2>Midterm review: overview</h2>
+
+
+  <p>You sent pages for Q2 through Q6 of the midterm. I don't have Q1 or the total, so the reviews cover what's on those pages.
+  Marks below are read from your photos, so check any that I got wrong.</p>
+  <pre><code>Q2  write a file function (undergrads)       25/30
+Q3a Party value for Sarah Brown              4/5   (note: "type")
+Q3b why that value                           5/5
+Q3c update Michael Johnson's age             5/5
+Q3d create a Voter and append it             5/5
+Q3e could Voter decode JSON?                 1/5   (the answer was yes)
+Q4a statically typed                         5/5
+Q4b unused import                            5/5
+Q4c what is a slice                          10/10
+Q4d what does go.mod do                      4/5   (add the Go version)
+Q4e closure                                  5/5
+Q5a is q5Struct a Question5                  5/5
+Q5b is Voter a Question5                     5/5
+Q5c what is wrong with Part1                 5/5
+Q5d write Part1 for Voter                    7/10
+Q6a map read of a missing key                10/10
+Q6b what is JSON for                         5/5
+Q6c what is a REST API                       4/5
+Q6d most challenging aspect                  5/5</code></pre>
+  <h3>Where the points went</h3>
+  <ul>
+    <li><strong>Q3e (4 points):</strong> the <code>Voter</code> fields <em>are</em> capitalized, which is exactly what the decoder needs.</li>
+    <li><strong>Q5d (3 points):</strong> the pointer receiver was missing, and "handle errors properly" most likely means the <strong>nil check</strong>, as in Quiz 2 Q2 (my reading; the grader only circled the phrase).</li>
+    <li><strong>Q2 (5 points):</strong> comparing the byte length of a line with its rune count is what detects non-English characters.</li>
+  </ul>
+  <p>These topics are all in <a href="#final-before">the before-the-midterm checklist</a> and <a href="#fr-basics">the worked review</a>.</p>
+</section>
+<section class="note" id="midterm-q2">
+  <span class="tag">quiz</span>
+  <span class="src src-quiz">midterm</span>
+  <h2>Midterm Q2: count English-only lines and print the others (25/30)</h2>
+
+
+  <p><strong>The task:</strong> write a function that takes a file name, reads the file, prints every line that contains a non-English character (one that takes more than one byte), and then reports how many lines were English only and how many had at least one non-English character.</p>
+  <h3>What the answer did (as I can read it)</h3>
+  <ul>
+    <li>A <code>readFile(path string)</code> helper that calls <code>os.ReadFile</code>, returns <code>nil, err</code> on failure, converts the bytes to a string and splits on <code>"\n"</code>. The grader's note: "convert content to string" (done).</li>
+    <li>A loop over the lines, <code>strings.TrimSpace</code> on each, and counters for English only and non-English lines.</li>
+    <li>The grader's key correction: <strong>"compare len w/ rune count."</strong></li>
+  </ul>
+  <h3>Why the rune count is the test</h3>
+  <p><code>len(line)</code> counts <strong>bytes</strong>. <code>utf8.RuneCountInString(line)</code> counts <strong>characters</strong>. For plain English text (one byte each) they match.
+  The moment a line holds a character that takes more than one byte (é is two, 日 is three), the byte length is bigger. The question's own hint was "larger than one byte". See <a href="#types">strings in the notes</a>.</p>
+  <h3>A full-credit version</h3><pre><code>func countLines(fileName string) (englishOnly, nonEnglish int, err error) {
+    contents, err := os.ReadFile(fileName)
+    if err != nil {
+        return 0, 0, err
+    }
+    for _, line := range strings.Split(string(contents), "\n") {
+        line = strings.TrimSpace(line)
+        if line == "" {
+            continue // the final newline leaves an empty last element
+        }
+        if len(line) != utf8.RuneCountInString(line) { // a multi byte character
+            fmt.Println(line)
+            nonEnglish++
+        } else {
+            englishOnly++
+        }
+    }
+    return englishOnly, nonEnglish, nil
+}
+
+func main() {
+    e, n, err := countLines("file.txt")
+    if err != nil {
+        fmt.Println(err)
+        return
+    }
+    fmt.Println("English only:", e, "Non-English:", n)
+}</code></pre>
+  <h3>The traps</h3>
+  <ul>
+    <li><code>strings.Split(line, "")</code> splits a line into its characters, so checking <code>len(fields) &gt; 1</code> is true for nearly every line and doesn't test for non-English characters.</li>
+    <li>A loop starting at <code>i := 1</code> skips the first line. Use <code>for _, line := range lines</code>.</li>
+    <li>Return the error from the helper and handle it where you call it (print and return).</li>
+    <li>A file that ends with a newline leaves an empty last element after <code>Split</code>.</li>
+  </ul><p><span class="src src-external">external</span> I ran this on a file with the lines <code>hello world</code>, <code>café au lait</code>, <code>plain</code> and <code>日本語</code>. It printed the two non-English lines and reported 2 English only and 2 non-English; a missing file returned <code>open missing.txt: no such file or directory</code>. I couldn't read every word of the handwriting, so the description of the answer is my best reading.</p>
+</section>
+<section class="note" id="midterm-q3">
+  <span class="tag">quiz</span>
+  <span class="src src-quiz">midterm</span>
+  <h2>Midterm Q3: slices, structs and basic data</h2>
+
+
+  <pre><code>type Party int
+const (
+    ConservativePartyofNewYorkState Party = iota
+    DemocraticPartyofNewYorkState
+    RepublicanPartyofNewYorkState
+    WorkingFamilyParty
+)
+type Voter struct {
+    Name        string
+    Age         int
+    Affiliation Party
+}</code></pre>
+  <h3>a) The Party value for Sarah Brown (4/5)</h3>
+  <p>Her entry is <code>{Name: "Sarah Brown", Age: 30}</code>, with no Affiliation, so it is the zero value: <code>0</code>. The point you were missing was the type: it's a <code>Party</code> with the value 0.
+  Because <code>iota</code> starts at 0, that is <strong><code>ConservativePartyofNewYorkState</code></strong>. A full answer says <code>Party(0)</code>, the Conservative Party constant.</p>
+  <h3>b) Why? (5/5)</h3>
+  <p>The zero value of <code>int</code> is 0, and <code>Party</code> is an <code>int</code>, so an unset field gets 0.</p>
+  <h3>c) Update Michael Johnson's age (5/5)</h3><pre><code>question3Data[2].Age = 29</code></pre>
+  <p>He is at index 2 in the slice, and a slice element is addressable, so you can assign to a field directly.</p>
+  <h3>d) Add a new Voter (5/5)</h3><pre><code>newVoter := Voter{"Chris Felumero", 22, DemocraticPartyofNewYorkState}
+question3Data = append(question3Data, newVoter)</code></pre>
+  <p><code>append</code> returns the (possibly new) slice, so you assign it back.</p>
+  <h3>e) Could I use <code>Voter</code> to decode API data with <code>encoding/json</code>? (1/5)</h3>
+  <p><strong>Yes.</strong> The answer said no because the fields are uppercase, but that's backwards. The decoder lives in another package, so it can only set <strong>exported (capitalized)</strong> fields, and
+  <code>Name</code>, <code>Age</code> and <code>Affiliation</code> all are. JSON keys like <code>"name"</code> still match, because the match ignores case. <code>Affiliation</code> is a <code>Party</code> (an int) so a JSON number works.</p>
+  <p>It would fail if the fields were lowercase: they'd be skipped silently with no error. See <a href="#json-decode">decode and visibility</a>.</p><pre><code>var v Voter
+err := json.Unmarshal([]byte(`{"name":"Ann","age":41,"affiliation":2}`), &amp;v)
+// v = {Name:Ann Age:41 Affiliation:2}, err = nil</code></pre><p><span class="src src-external">external</span> Run to confirm: Sarah's <code>Affiliation</code> printed 0 and equalled <code>ConservativePartyofNewYorkState</code>; the append and age update worked; the JSON decode filled all three fields.</p>
+</section>
+<section class="note" id="midterm-q4">
+  <span class="tag">quiz</span>
+  <span class="src src-quiz">midterm</span>
+  <h2>Midterm Q4: Go computer science concepts</h2>
+
+
+  <h3>a) Statically typed (5/5)</h3>
+  <p>A variable always holds one type: an <code>int</code> is always an <code>int</code>, a string always a string. Types are checked at compile time.</p>
+  <h3>b) Unused import (5/5)</h3>
+  <p>A compile error. Unused variables are errors too.</p>
+  <h3>c) What is a slice? (10/10)</h3>
+  <p>A resizable view into an underlying array, like a Python list. Use them when the number of items varies, since arrays can't be resized. It is made of a <strong>pointer, a length and a capacity</strong>.</p>
+  <h3>d) What does go.mod do? (4/5)</h3>
+  <p>It handles dependency management. It lists just the dependencies needed to run the project, tied to specific versions, which prevents auto-fetching newer, potentially malicious code.
+  The point lost was missing that it also records the <strong>Go version</strong> (the <code>go 1.24</code> line) and the module's name. See <a href="#modules">go.mod notes</a>.</p><pre><code>module TUIdemo
+
+go 1.24
+
+require (
+    github.com/rivo/tview v0.0.0-20250625164341-a4a78f1e05cb
+    github.com/xuri/excelize/v2 v2.9.1
+)</code></pre>
+  <h3>e) What is a closure? (5/5)</h3>
+  <p>A function defined within another function that can capture variables from the enclosing scope, and keeps them alive after the outer function returns.</p><pre><code>counter := func() func() int {
+    c := 0
+    return func() int { c++; return c } // captures c
+}()
+fmt.Println(counter(), counter(), counter()) // 1 2 3</code></pre><p><span class="src src-external">external</span> The counter ran and printed <code>1 2 3</code>. The <code>go.mod</code> excerpt is from the class TUI demo repo.</p>
+</section>
+<section class="note" id="midterm-q5">
+  <span class="tag">quiz</span>
+  <span class="src src-quiz">midterm</span>
+  <h2>Midterm Q5: interfaces and receivers</h2>
+
+
+  <pre><code>type Question5 interface {
+    Part1(param string)
+    Part2() int
+}
+func (q q5Struct) Part2() int           { return 4 }
+func (q5 q5Struct) Part1(param string)  { q5.field2 = param }
+func (q3 Voter) Part2() int             { return 3 }</code></pre>
+  <h3>a) Is <code>q5Struct</code> a <code>Question5</code>? (5/5)</h3>
+  <p>Yes: it has both <code>Part1(string)</code> and <code>Part2() int</code>, with matching signatures.</p>
+  <h3>b) Is <code>Voter</code> a <code>Question5</code>? (5/5)</h3>
+  <p>No: it has <code>Part2</code> but no <code>Part1</code>. This is the "check every required method" habit from Quiz 2 Q1.</p>
+  <h3>c) What is wrong with the <code>q5Struct</code> <code>Part1</code>? (5/5)</h3>
+  <p>It has a value receiver, so it changes only a copy of the struct and the original's <code>field2</code> is unchanged.</p>
+  <h3>d) Write <code>Part1</code> for <code>Voter</code>, updating the name, "be sure to handle errors properly" (7/10)</h3>
+  <p>The answer wrote a method that assigned the name and then checked an <code>err</code> from the assignment. An assignment can't produce an error, so that check does nothing, and the receiver should be a pointer (the grader added the <code>*</code>).</p>
+  <p>The error to handle here is a <strong>nil receiver</strong>. Calling a method on a nil pointer is legal, so check before touching a field, exactly as in Quiz 2 Q2:</p><pre><code>func (v *Voter) Part1(param string) {
+    if v == nil {
+        return // nothing to update, and don't panic
+    }
+    v.Name = param
+}</code></pre>
+  <p>Notes: the field is <code>Name</code> (capitalized, as in the struct), the method has no return value because the interface says <code>Part1(param string)</code> with none, and the pointer receiver means the change sticks.</p>
+  <h3>A follow-up that is likely to show up</h3>
+  <p>With this pointer receiver and the existing value-receiver <code>Part2</code>, <code>&amp;Voter{}</code> satisfies <code>Question5</code> but plain <code>Voter{}</code> doesn't (the compiler says <code>method Part1 has pointer receiver</code>). Compare Quiz 3 Q2, where a value receiver let both satisfy the interface.</p><p><span class="src src-external">external</span> I compiled all of this. <code>q5Struct{}</code> and <code>&amp;Voter{}</code> assigned to a <code>Question5</code> fine, <code>Voter{}</code> failed with the message above, the value receiver left <code>field2</code> as <code>old</code>, calling <code>Part1</code> on a nil <code>*Voter</code> did nothing, and on a real one it set the name. "Handle errors properly" meaning the nil check is my reading based on your Quiz 2 pattern; the exam's wording doesn't say it.</p>
+</section>
+<section class="note" id="midterm-q6">
+  <span class="tag">quiz</span>
+  <span class="src src-quiz">midterm</span>
+  <h2>Midterm Q6: maps, JSON, REST</h2>
+
+
+  <h3>a) What does this print, and why? (10/10)</h3><pre><code>func question6a() {
+    sixA := make(map[string]int)
+    sixA["Example"] = 1
+    output := sixA["key"]
+    fmt.Println(output)
+}</code></pre>
+  <p>It prints <strong><code>0</code></strong>. Line by line: make a map with string keys and int values; set <code>"Example"</code> to 1; read <code>"key"</code>, which isn't in the map, so Go gives the zero value for <code>int</code> (no error); print it.
+  Use the comma-ok form (<code>v, ok := sixA["key"]</code>) to tell a missing key from a stored 0. See <a href="#maps">maps</a>.</p>
+  <h3>b) What is JSON used for? (5/5)</h3>
+  <p>A text format for sending data, built from JSON objects (key and value pairs), and lists.</p>
+  <h3>c) What is a REST API? (4/5)</h3>
+  <p>You answered that it is a program that lets an application ask a website for data, usually JSON or CSV. The point lost was likely for calling it a "program". A REST API is an <strong>interface</strong>: a set of URLs (endpoints) that you call with HTTP requests (GET and so on),
+  and the server returns data, usually JSON. In Go you make the request, check the status code, and decode the body. See <a href="#rest-apis">REST APIs</a>.</p>
+  <h3>d) Most challenging aspect (5/5)</h3>
+  <p>Opinion question. Yours: remembering all the little things, since Go has so much nuance and differs from the languages you know, which makes it easier for things to fall through the cracks. That's what the traps lists in the final review are for.</p><p><span class="src src-external">external</span> The map read printed <code>0</code> when run.</p>
+</section>
     </div>
     <div class="chapter" id="ch-review" data-title="Final review: worked examples" data-num="25">
       <header class="chapter-head"><span class="chapter-num">Chapter 25</span><h2 class="chapter-title">Final review: worked examples</h2><p>Every topic on the study guide, with examples from your notes and quizzes</p></header>
