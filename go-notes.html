@@ -5423,6 +5423,80 @@ func fibCached(n int) int {
     is in these notes yet, so it's worth skimming before the exam.
   </p>
 </section>
+<section class="note" id="hiring-takeaways">
+  <span class="tag">industry</span>
+  <span class="src src-external">external</span>
+  <h2>Key takeaways: hiring in the AI era</h2>
+
+  <p>
+    Five readings on the entry-level job market, boiled down. These are
+    not from the slides. Where I could only read part of a source, it
+    says so.
+  </p>
+
+  <h3>1. "Adversarial Hiring" (Ramani and Zhang, MIT Economics job market paper, December 2026)</h3>
+  <ul>
+    <li><strong>The idea:</strong> applicants using generative AI wears down the "soft signals" firms rely on (cover letters, written applications, some assessments). Firms respond by leaning on signals AI can't fake, and by hiring less. Both sides end up worse off, which the authors call an "adversarial equilibrium".</li>
+    <li><strong>The scale:</strong> about two-thirds of workers report using generative AI in the job search, and nearly 40% of new text on LinkedIn is now AI-written. In Glassdoor data, the share of hires that came from online applications fell from 72% to 59% since 2023.</li>
+    <li><strong>The firm response:</strong> more hiring through recruiters and referrals, more weight on experience and credentials, and tougher interviews. This shows up in entry-level roles, where firms have the least experience to go on, and not in experienced roles.</li>
+    <li><strong>The cost:</strong> in occupations with fewer "AI-proof" signals (like credentials and a standard career path), entry-level hiring fell more. A one standard deviation lower "legibility" goes with a 5.7% fall in entry-level hiring. The authors estimate this explains about one-fifth of the relative slowdown in entry-level hiring since 2023.</li>
+    <li><strong>The flip side:</strong> when firms adopted coding tests and one-way video interviews in 2010 to 2022, those <em>added</em> signal, and hiring expanded.</li>
+    <li><strong>The data:</strong> a panel built from 700,000 Glassdoor interview reports covering nearly 10,000 firms, about 12% of US employment.</li>
+  </ul>
+  <p>
+    Caveat: this is a job market paper and a draft ("first draft October
+    2026"), so it hasn't been through peer review. I read the abstract,
+    introduction and the start of the model (the first 10 pages), not the
+    full paper.
+  </p>
+
+  <h3>2. Strada Institute, "Entry-level hiring in the AI era" (May 2026)</h3>
+  <ul>
+    <li>A survey of nearly 1,500 executives and senior talent leaders across industries and firm sizes.</li>
+    <li>Employers are more likely to expect AI to <strong>increase</strong> entry-level hiring than reduce it: leaders expecting an increase in 2026 outnumber those expecting a decrease 2.7 to 1.</li>
+    <li>The work itself is changing: 42% said AI increased analytical or judgment-based responsibilities for entry-level staff, and 41% said it reduced foundational, skill-building tasks. In tech firms, 60% reported a shift toward analytical work.</li>
+    <li>Skills rated most important (out of 5): <strong>critical thinking and communication, 4.3 each</strong>. New graduates scored about 4.0 on both. AI literacy was rated least important (3.6).</li>
+    <li>Employers rank <strong>related work experience</strong> (internships, project-based work) highest. A 4.0 GPA with awards but no work history ranks lowest.</li>
+  </ul>
+
+  <h3>3. "What's wrong with IT jobs in 2026" (Medium, Naveen Gaddam)</h3>
+  <p>
+    I could only see the opening of this member-only article. Its main
+    claim is that tech companies are posting large profits and investing
+    heavily in AI while laying off thousands, and that job insecurity is
+    widespread across big tech hubs. It opens with an anecdote about an
+    engineer who was fired in a single day after years of preparation.
+    I couldn't see its recommendations, so I'm not drawing any from it.
+    Treat it as opinion and anecdote, not data.
+  </p>
+
+  <h3>4. "I interviewed the same person twice under two different identities" (Medium, Jekaterina Jegoscenko)</h3>
+  <ul>
+    <li>An engineering manager describes screening a candidate in 2024 who seemed to read scripted answers, then, a week later, interviewing someone with a different name, CV and GitHub who turned out to be the same person.</li>
+    <li>Her conclusions: polished CVs and GitHub projects don't confirm who someone is, live conversation and unexpected follow-up questions reveal more, and honesty and curiosity beat rehearsed answers.</li>
+    <li>Her "risotto test" (borrowed from a conference talk): if a candidate can recite a recipe but can't describe what the dish is or tastes like, they may be reading a script.</li>
+    <li>She hired a candidate who admitted the gaps in their knowledge, and worries that AI-written applications graded by AI leave little room for real people to connect.</li>
+  </ul>
+  <p>One person's account, not a study, but it fits the paper's picture.</p>
+
+  <h3>5. JetBrains, "State of Go 2026"</h3>
+  <p>
+    I couldn't open this page (the fetch failed), so I have no takeaways
+    from it to report, and I'd rather leave it out than guess. A search
+    showed JetBrains' 2026 Developer Ecosystem Survey had 28,945
+    responses (fielded May to July 2026), but I couldn't confirm that
+    this is the same report. If you paste the key sections I'll add them.
+  </p>
+
+  <h3>What they add up to</h3>
+  <ul>
+    <li>Written materials are cheap to produce now, so they count for less. <strong>Proof of real work counts for more</strong>: internships, shipped projects, and things you can explain in a live conversation.</li>
+    <li>Referrals, recruiters and in-person or live interviews are getting more important (the paper and the manager's account agree).</li>
+    <li>What employers say they value is <strong>critical thinking and communication</strong>, more than AI literacy (Strada).</li>
+    <li>The market signals are mixed: employer surveys lean optimistic about entry-level hiring (Strada), while the hiring data show a real slowdown for new entrants (the MIT paper).</li>
+  </ul>
+  <p>The last list is my own synthesis of the sources above, not a claim any of them makes.</p>
+</section>
     </div>
 
     <div class="chapter" id="ch-projects" data-title="Projects and examples" data-num="21">
@@ -6926,6 +7000,256 @@ var s Shape = Rectangle{3, 4} // compiles: both methods, value receivers</code><
         does this line actually run?" on every trace question.
       </p>
     </section>
+    </div>
+    <div class="chapter" id="ch-final" data-title="Final exam study guide" data-num="24">
+      <header class="chapter-head"><span class="chapter-num">Chapter 24</span><h2 class="chapter-title">Final exam study guide</h2><p>Your review sheet, mapped to these notes, plus Quiz 4 and Quiz 5</p></header>
+<section class="note" id="final-format">
+  <span class="tag">final</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Final exam: format and how to use this guide</h2>
+
+
+  <p>From your review sheet, "Final Review Emerging Languages: Go": <strong>open book, open notes,
+  open computer, closed neighbor, closed search engine</strong>, and closed phone.</p>
+  <p>The sheet has two parts: the material since the midterm, and "stuff from before the midterm."
+  Each topic below links to the note where it is covered, with a one line reminder of what to be able
+  to say. Because it's open notes, knowing <em>where</em> things are in this page is half the job.</p>
+  <h3>Crossed out on your sheet (not on the final)</h3>
+  <ul>
+    <li>Table tests in Go</li>
+    <li>Fuzz tests</li>
+    <li>Test coverage</li>
+  </ul>
+  <p>The notes still cover them (<a href="#test-table">table tests</a>, <a href="#test-coverage">coverage and fuzz</a>) in case that changes.</p>
+  <h3>Also on the list</h3>
+  <p><strong>Go news and current events</strong>: see <a href="#hiring-takeaways">the hiring takeaways</a>. The news slide in the testing deck also links the 2026 JetBrains Go survey (<a href="#ci-intro">CI note</a>).</p>
+  <p>At the top of the sheet you wrote "Newsarticle ~TQ" by hand. I wasn't sure what it means, so check what you meant it to remind you of.</p>
+</section>
+<section class="note" id="final-since">
+  <span class="tag">final</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Since the midterm: topic checklist</h2>
+
+
+  <h3>GUIs</h3>
+  <ul>
+    <li>Basic GUI principles: <a href="#gui-intro">GUI intro</a>, <a href="#gui-events">events</a>, <a href="#gui-layout-history">layout</a>.</li>
+    <li>Fyne: buttons, text labels, lists, images, and so on: <a href="#fyne-intro">Fyne intro</a>, <a href="#fyne-widgets-layouts">widgets and layouts</a>, <a href="#fyne-book-gui">book GUI</a>, <a href="#fyne-images">images</a>.</li>
+    <li><strong>Callback functions</strong>: you pass a function to a widget (like a button's tapped handler) and Fyne calls it when the event happens. This works because functions are first class (<a href="#first-class-functions">first-class functions</a>).</li>
+  </ul>
+  <h3>Using databases from Go</h3>
+  <ul>
+    <li>Types of databases: <a href="#db-types">database types</a>; table basics, primary and foreign keys: <a href="#rdbms-basics">relational basics</a>.</li>
+    <li>Opening and connecting: <a href="#sqlite-setup">SQLite setup</a>; <strong>init functions</strong>: <a href="#go-init">init()</a>.</li>
+    <li>Creating tables: <a href="#sql-create">CREATE</a>; inserting data: <a href="#sql-insert">INSERT</a>; getting data out with select: <a href="#sql-select">SELECT</a>.</li>
+    <li>Excel files in Go: <a href="#excel-read">reading Excel</a> and <a href="#excel-more">more Excel</a>.</li>
+  </ul>
+  <h3>go test</h3>
+  <ul>
+    <li>Automated testing, test first development, and the purpose of automated tests: <a href="#test-why">why test</a>.</li>
+    <li><code>go test</code>, testing in packages, testing only the public interface of a package: <a href="#test-go-basics">tests in Go</a>. A test file in the same package sees everything; one in package <code>name_test</code> sees only exported symbols.</li>
+    <li>"Happy path" vs "bad data" vs "edge case" tests: see the next note.</li>
+  </ul>
+  <h3>Generics</h3>
+  <ul>
+    <li>Basic data structure review, the status quo before generics (duplicating code to stay DRY-ish, or interfaces that lose type checking), and the issues with code duplication: <a href="#gen-why">why generics</a> and <a href="#gen-interface-tree">interface tree</a>.</li>
+    <li>Generic structs, functions and interfaces: <a href="#gen-types">types and functions</a>, <a href="#gen-constraints">constraints</a>.</li>
+    <li>Type terms and <code>~</code>: <a href="#gen-terms">type terms</a>; operator overloading (none in Go, and none coming): <a href="#gen-idiom">idiomatic Go</a>.</li>
+  </ul>
+  <h3>go:embed, WebAssembly, OpenCV</h3>
+  <ul>
+    <li><code>//go:embed</code>: uses, and loading images and text files from an embedded file system: <a href="#go-embed">go:embed</a>.</li>
+    <li>WebAssembly: what it is, history, uses, advantages and disadvantages: <a href="#wasm-history">history</a>, <a href="#wasm-stack-vm">stack VM</a>, <a href="#wasm-wasi">security and WASI</a>, <a href="#wasm-go">Go and WASM</a>. A summary of the pros and cons is in the note after next.</li>
+    <li>OpenCV and image processing: finding faces, marking up the image: <a href="#cv-face">face detection</a>, with <a href="#cv-bitflags">bit flags</a> and <a href="#cv-blur">blur</a> nearby.</li>
+  </ul>
+</section>
+<section class="note" id="final-test-kinds">
+  <span class="tag">final</span>
+  <span class="src src-personal">personal notes</span>
+  <span class="src src-external">external</span>
+  <h2>Happy path vs bad data vs edge case tests</h2>
+
+
+  <p>Your sheet lists these three, but I didn't find them in the testing slides, so this is not from the course material.
+  These are the usual meanings:</p>
+  <ul>
+    <li><strong>Happy path:</strong> normal, valid input, where everything should work. <code>ParseAge("20")</code> returns 20.</li>
+    <li><strong>Bad data:</strong> invalid input that should be rejected cleanly (an error, not a crash). <code>ParseAge("twenty")</code> returns an error.</li>
+    <li><strong>Edge case:</strong> valid input at the boundaries. For an age range of 0 to 150, that is <code>"0"</code> and <code>"150"</code> (valid) and <code>"-1"</code> and <code>"151"</code> (just outside).</li>
+  </ul><pre><code>func TestParseAgeHappyPath(t *testing.T) {
+    got, err := ParseAge("20")
+    if err != nil || got != 20 {
+        t.Errorf("ParseAge(20) = %d, %v; want 20, nil", got, err)
+    }
+}
+
+func TestParseAgeBadData(t *testing.T) {
+    if _, err := ParseAge("twenty"); err == nil {
+        t.Error("expected an error for non-numeric input")
+    }
+}
+
+func TestParseAgeEdgeCases(t *testing.T) {
+    for _, s := range []string{"0", "150"} {
+        if _, err := ParseAge(s); err != nil {
+            t.Errorf("ParseAge(%q) should be valid: %v", s, err)
+        }
+    }
+    for _, s := range []string{"-1", "151"} {
+        if _, err := ParseAge(s); err == nil {
+            t.Errorf("ParseAge(%q) should fail", s)
+        }
+    }
+}</code></pre><p>I ran these against a <code>ParseAge</code> built on <code>strconv.Atoi</code> with a 0 to 150 range check, and all three pass. I also ran a test in package <code>ht_test</code> that imports the package: it can only call exported functions like <code>ParseAge</code>, which is the "only public interface" point.</p>
+</section>
+<section class="note" id="final-wasm-pros">
+  <span class="tag">final</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>WebAssembly: advantages and disadvantages</h2>
+
+
+  <p>Your sheet asks for "advantages/disadvantages". Pulled together from the WebAssembly notes
+  (<a href="#wasm-history">history</a>, <a href="#wasm-wasi">WASI</a>, <a href="#wasm-go">Go and WASM</a>, <a href="#wasm-cross">cross compiling</a>):</p>
+  <h3>Advantages</h3>
+  <ul>
+    <li>Much faster than JavaScript for games and computation-heavy work. It grew out of asm.js, which already gave really good performance.</li>
+    <li>You can write in statically typed languages (C, C++, Rust, Go) and run in the browser.</li>
+    <li>Sandboxed in the browser: no local file access, data comes over HTTP or from <code>go:embed</code>.</li>
+    <li>WASI lets it run outside the browser with strict limits on what it can access, and may help with obscure hardware and OS combinations. It is envisioned for IoT a lot.</li>
+  </ul>
+  <h3>Disadvantages</h3>
+  <ul>
+    <li>Go compiles its runtime into the binary, so an app is at least about 2 MB. That is a poor fit for a web commerce store, fine for a 3D game.</li>
+    <li>It was designed with manual memory management in mind (Rust was Mozilla's ideal), not Go. Go with foreign dependencies (Qt, GTK) is harder than pure Go.</li>
+    <li>It is always cross compiled (<code>GOOS=js GOARCH=wasm</code>).</li>
+    <li>Some features arrived late: a garbage collector and 64-bit mode only came with WebAssembly 3.0 (2025), and concurrency is still coming or behind flags.</li>
+  </ul>
+</section>
+<section class="note" id="final-before">
+  <span class="tag">final</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Before the midterm: topic checklist</h2>
+
+
+  <h3>Basics</h3>
+  <ul>
+    <li>Where Go came from, and its characteristics (compiled, usually statically linked, statically typed): <a href="#overview">what Go is</a>.</li>
+  </ul>
+  <h3>How to do CS1 in Go</h3>
+  <ul>
+    <li>Comments: line <code>//</code> vs block <code>/* */</code>: <a href="#comments">comments</a>.</li>
+    <li>Functions, multi value returns, and <strong>return types vs return parameters</strong> (named results): <a href="#functions">functions</a>.</li>
+    <li>Variables, types, constants, parameters: <a href="#variables">variables</a>, <a href="#types">types</a>, <a href="#constants">constants</a>.</li>
+    <li>For loops (Go has no <code>while</code>; <code>for</code> does that job too), if and else: <a href="#for">for</a>, <a href="#if">if</a>.</li>
+    <li>Formatting is required, and unused variables and imports are compile errors in Go where other languages only warn: <a href="#gofmt">gofmt</a> and <a href="#overview">overview</a>.</li>
+    <li>Strings, characters vs bytes (runes): see the strings part of <a href="#types">types</a>. The zero value of an uninitialized variable: <a href="#variables">variables</a>.</li>
+  </ul>
+  <h3>Packages</h3>
+  <ul>
+    <li>What a package is, where the program entry point is (<code>func main</code> in <code>package main</code>), and which symbols are exported (capitalized): <a href="#modules">modules</a> and <a href="#structs">structs</a>.</li>
+  </ul>
+  <h3>Slices, maps, structs</h3>
+  <ul>
+    <li>Arrays and their limitations, why slices, <code>len</code> and <code>cap</code>, creating with <code>make</code>: <a href="#arrays">arrays</a> and <a href="#slices">slices</a>.</li>
+    <li>Maps, their use, creating with <code>make</code> (writing to a nil map panics): <a href="#maps">maps</a>.</li>
+    <li>Structs: fields, the zero value, and creating a struct without values gives every field its zero value: <a href="#structs">structs</a>.</li>
+  </ul>
+  <h3>Methods</h3>
+  <ul>
+    <li>Creating methods for a struct type, calling them: <a href="#methods">methods</a>.</li>
+    <li><strong>Parameters are pass by value</strong> for functions and methods, so use a pointer receiver when the method has to change the original: <a href="#receivers">receivers</a> and <a href="#pointers">pointers</a>.</li>
+    <li>"Const methods": Go has no <code>const</code> methods. The closest idea is a value receiver, which works on a copy and can't change the original. A pointer receiver is the "non-const" kind.</li>
+    <li>Functions and methods are first class: they can be assigned to variables and passed as parameters: <a href="#first-class-functions">first-class functions</a>.</li>
+  </ul>
+  <h3>Errors, defer, panic, recover</h3>
+  <ul>
+    <li>Errors are values: <a href="#errors">errors</a>; defer: <a href="#defer">defer</a>. Panic and recover are in the next note.</li>
+  </ul>
+  <h3>Interfaces</h3>
+  <ul>
+    <li>Interfaces, the empty interface, type assertions ("casting"): <a href="#interfaces">interfaces</a>, <a href="#empty-interface">empty interface</a>, <a href="#type-assertions">type assertions</a>.</li>
+  </ul>
+  <h3>Goroutines, channels, APIs</h3>
+  <ul>
+    <li>Goroutines and channels: <a href="#conc-go-keyword">go keyword</a>, <a href="#conc-channels">channels</a>, <a href="#conc-directional">directional channels</a>.</li>
+    <li>Consuming (getting data from) APIs, and JSON: <a href="#rest-apis">REST APIs</a>, <a href="#json">JSON</a>, <a href="#net-http">net/http</a>.</li>
+  </ul>
+</section>
+<section class="note" id="final-panic">
+  <span class="tag">final</span>
+  <span class="src src-personal">personal notes</span>
+  <span class="src src-external">external</span>
+  <h2>Defer, panic and recover</h2>
+
+
+  <p>Your sheet lists all three. The notes cover <code>defer</code> (<a href="#defer">defer</a>) but I didn't find
+  <code>panic</code> and <code>recover</code> in them, so here is a short version, and I ran it.</p>
+  <ul>
+    <li><code>defer</code> runs a call when the surrounding function exits, normally or by panic. Deferred calls run <strong>last in, first out</strong>.</li>
+    <li><code>panic(v)</code> stops normal execution of the function, runs its deferred calls, and moves up the call stack. If nothing recovers, the program crashes. Runtime errors (nil pointer, integer divide by zero, a failed type assertion) are panics too.</li>
+    <li><code>recover()</code> stops a panic and returns the panic value. It only works <strong>inside a deferred function</strong>. Outside a panic it returns <code>nil</code>.</li>
+    <li>Normal errors should use the <code>error</code> return value, and panic is for things that should not happen.</li>
+  </ul><pre><code>func safeDiv(a, b int) (res int, err error) {
+    defer func() {
+        if r := recover(); r != nil {
+            err = fmt.Errorf("recovered: %v", r)
+        }
+    }()
+    return a / b, nil
+}
+
+fmt.Println(safeDiv(10, 2)) // 5 &lt;nil&gt;
+fmt.Println(safeDiv(1, 0))  // 0 recovered: runtime error: integer divide by zero</code></pre>
+  <p>The named result <code>err</code> matters: the deferred function can still set it after the panic, and the caller gets it as a normal return value. In my run, two deferred prints in <code>main</code> came out as <code>deferred 2</code> then <code>deferred 1</code>, confirming the order.</p>
+</section>
+<section class="note" id="final-quiz4">
+  <span class="tag">quiz</span>
+  <span class="src src-quiz">quiz</span>
+  <h2>Quiz 4, Q1: concurrency (13/15 on this side)</h2>
+
+
+  <p>The quiz was double sided, scored 31/35 overall, and I only have the front side (Q1). The back side is not covered here.</p>
+  <h3>a) Why does nothing print? (5/5)</h3><pre><code>func main() {
+    for i := 1; i &lt;= 5; i++ {
+        go fmt.Println("i =", 100/i)
+    }
+}</code></pre>
+  <p><strong>Answer:</strong> <code>main</code> returns before the goroutines get to run, and when <code>main</code> returns the program exits, so nothing is printed.
+  Your answer said this. (One tweak to the first sentence of it: a goroutine <em>can</em> print to standard output with no extra work, it just doesn't get the chance.)
+  The fix is to make <code>main</code> wait, with a <code>sync.WaitGroup</code>. A <code>time.Sleep</code> also works but is a guess.</p>
+  <p>I ran a version that printed <code>100</code>, <code>50</code>, <code>33</code>, <code>25</code>, <code>20</code> once it was made to wait. Output order of goroutines is not guaranteed.</p>
+  <h3>b) What is the type of the second parameter? (4/5)</h3><pre><code>func calculator(n int, comm chan&lt;- int) {
+    nthPrime := countPrimes(n)
+    comm &lt;- nthPrime
+}</code></pre>
+  <p><strong>Answer:</strong> <code>chan&lt;- int</code> is a <strong>send-only channel of int</strong>. You lost a point for not saying the direction. Inside the function you can only send on <code>comm</code>; receiving from it is a compile error. See <a href="#conc-directional">directional channels</a>. The arrow points the way the data flows: into the channel. <code>&lt;-chan int</code> is receive-only.</p>
+  <h3>c) If <code>comm</code> is full, what happens on the last line? (4/5)</h3>
+  <p><strong>Answer:</strong> the send <strong>blocks</strong>, so the goroutine sleeps until some other goroutine receives (consumes) a value and frees up space. Then the send goes through and the function finishes.</p>
+  <p>Where the point was lost: you said it would cause a <strong>deadlock</strong>. A full channel by itself is not a deadlock. It only becomes one if no goroutine will ever receive, and then the runtime ends the program with <code>fatal error: all goroutines are asleep - deadlock!</code>. The deck's phrase for the sender is "sleeps", not "deadlocked".</p><p><span class="src src-external">external</span> I checked by running it: with a buffered channel of size 1 already holding a value, the goroutine calling <code>calculator</code> was still blocked 100 ms later; after <code>main</code> received one value, the send completed and the new value was in the channel.</p>
+</section>
+<section class="note" id="final-quiz5">
+  <span class="tag">quiz</span>
+  <span class="src src-quiz">quiz</span>
+  <h2>Quiz 5 (25/25)</h2>
+
+
+  <h3>Q1: write the interface (5/5)</h3>
+  <p>An interface called <code>students</code> with two methods: <code>HowLongToGraduation</code> (no parameters, returns an <code>int</code>) and <code>CalcGPA</code> (takes an <code>int</code> and a <code>float64</code>, returns a <code>float64</code>).</p><pre><code>type students interface {
+    HowLongToGraduation() int
+    CalcGPA(int, float64) float64
+}</code></pre>
+  <p>The parameter names are optional in an interface method, so <code>CalcGPA(int, float64)</code> is fine. Capital first letters, as the question gave them, make the methods exported. See <a href="#interfaces">interfaces</a>.</p><p><span class="src src-external">external</span> I compiled a type with those two methods and assigned it to a <code>students</code> variable to confirm the signatures line up.</p>
+  <h3>Q2: what we optimize for (10/10)</h3>
+  <p>The question: what did we need to optimize for in software development in the 1970s, in the late 2010s, and in about four years?</p>
+  <ul>
+    <li><strong>1970s:</strong> equipment (hardware) cost. Machines were the expensive part.</li>
+    <li><strong>Late 2010s:</strong> how expensive developers are. Hardware got cheap, so developer time mattered more.</li>
+    <li><strong>In four years (your prediction):</strong> likely a mix of token optimization (the cost of running AI models) and developer time, including the time spent reading code vs writing it.</li>
+  </ul>
+  <p>Full marks. Related notes: <a href="#llm-discussion">LLMs</a> and <a href="#industry">CS in industry</a>.</p>
+  <h3>Q3: why would OpenCV use bit flags in an int rather than booleans, even in the 2020s? (10/10)</h3>
+  <p>In Go a boolean takes <strong>1 byte</strong>, so if you need 16 flags and open hundreds of windows, it adds up. Packing flags into the bits of one integer uses far less memory, and you set and check them with bitwise OR and AND. Full notes: <a href="#cv-bitflags">bit flags</a>.</p>
+</section>
     </div>
 
   </main>
