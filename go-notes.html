@@ -256,6 +256,8 @@
     font-size: 0.85rem;
   }
   .mt-index a:hover { border-color: #9a6700; color: #9a6700; }
+  details.qa { border: 1px solid #d8d8d8; border-radius: 6px; padding: 6px 12px; margin: 8px 0; }
+  details.qa > summary { cursor: pointer; font-weight: 600; }
   .mt-links {
     margin-top: 1rem;
     padding-top: 0.7rem;
@@ -7249,6 +7251,664 @@ fmt.Println(safeDiv(1, 0))  // 0 recovered: runtime error: integer divide by zer
   <p>Full marks. Related notes: <a href="#llm-discussion">LLMs</a> and <a href="#industry">CS in industry</a>.</p>
   <h3>Q3: why would OpenCV use bit flags in an int rather than booleans, even in the 2020s? (10/10)</h3>
   <p>In Go a boolean takes <strong>1 byte</strong>, so if you need 16 flags and open hundreds of windows, it adds up. Packing flags into the bits of one integer uses far less memory, and you set and check them with bitwise OR and AND. Full notes: <a href="#cv-bitflags">bit flags</a>.</p>
+</section>
+    </div>
+    <div class="chapter" id="ch-review" data-title="Final review: worked examples" data-num="25">
+      <header class="chapter-head"><span class="chapter-num">Chapter 25</span><h2 class="chapter-title">Final review: worked examples</h2><p>Every topic on the study guide, with examples from your notes and quizzes</p></header>
+<section class="note" id="fr-how">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>How to use this review, and the lessons from your quizzes</h2>
+
+
+  <p>Each section below covers one block of your review sheet in four steps: <strong>what to know</strong>,
+  a <strong>worked example</strong> taken from your notes or quizzes, the <strong>trap</strong> to avoid, and
+  <strong>practice questions</strong>. Click a question to reveal its answer. The short links point back to the full notes
+  and the checklist is in <a href="#final-since">the study guide</a>.</p>
+  <h3>What your quizzes say about how points get lost</h3>
+  <ul>
+    <li><strong>Check every required piece before answering.</strong> Quiz 2 Q1: <code>bankAccount</code> was missing <code>getBalance</code>, so it wasn't a <code>savingsAccount</code>. Go through the interface method by method.</li>
+    <li><strong>Put things in the right place.</strong> Quiz 3 Q2: <code>calculatePay()</code> was written inside the struct. Methods go outside, with a receiver.</li>
+    <li><strong>Say the direction or the exact word.</strong> Quiz 4 Q1b: <code>chan&lt;- int</code> is <em>send-only</em>. Saying "a channel" lost a point.</li>
+    <li><strong>Don't overshoot the claim.</strong> Quiz 4 Q1c: a full channel makes the sender <em>block</em>. "Deadlock" only happens if nobody ever receives.</li>
+    <li><strong>Answer from the source the question names.</strong> Quiz 3 Q1: "the podcast" meant the podcast's answers (not researching the company, being late), not other true answers.</li>
+    <li><strong>Describe what the code does, not what it returns.</strong> Quiz 2 Q4: neither updateName method returns anything. The question was what each can <em>change</em>.</li>
+    <li><strong>Handle nil.</strong> Quiz 2 Q2: a method on a pointer receiver should check <code>account == nil</code> first.</li>
+  </ul>
+  <p>Open notes means you can look things up. Spend the time you save on reading the question for these traps.</p>
+</section>
+<section class="note" id="fr-gui">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>GUIs and Fyne: principles, widgets, callbacks</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li>Most GUI libraries run an <strong>event loop</strong>, and you hand them <strong>callback functions</strong> that the library calls when something happens (a click, a key). Full notes: <a href="#gui-events">events</a>.</li>
+    <li>Fyne follows Material Design and looks the same on every platform. The four steps: create an app, create a window, add widgets, call a show/run function. <a href="#fyne-intro">Fyne intro</a>.</li>
+    <li>Widgets come in two groups: one piece of data (<code>Label</code>) and aggregate data (<code>List</code>). Layouts arrange them: border (one big center), box (row or column), grid (calculator), tabs. <a href="#fyne-widgets-layouts">widgets and layouts</a>.</li>
+    <li>Images are widgets too. <code>ImageFillOriginal</code> keeps the original size; <code>ImageFillContain</code> keeps the aspect ratio and needs <code>SetMinSize</code> in a border layout or it isn't drawn. <a href="#fyne-images">images</a>.</li>
+  </ul>
+  <h3>Worked example: the hello world</h3><pre><code>func main() {
+    a := app.New()
+    w := a.NewWindow("Hello")
+    w.SetContent(widget.NewButton(
+        "Click me",
+        func() { println("Hello!") }, // the callback
+    ))
+    w.ShowAndRun()
+}</code></pre>
+  <p>The callback is a function literal. That is only possible because functions are first class in Go (see Methods below).
+  <code>ShowAndRun()</code> starts the event loop and doesn't return until the window closes, which is why the book GUI example builds everything first and calls it last.</p>
+  <h3>The trap</h3>
+  <p>A callback runs <em>later</em>, when the user acts. Don't call it yourself: <code>widget.NewButton("x", doIt())</code> passes the <em>result</em> of calling <code>doIt</code>; <code>widget.NewButton("x", doIt)</code> passes the function. </p>
+  <h3>Practice</h3><details class="qa"><summary>What is a callback, and what lets Go pass one to a button?</summary>
+<p>A function you give to the library so it can call it when an event happens. Go allows it because functions are values: they can be assigned to variables and passed as parameters.</p>
+</details><details class="qa"><summary>Why is <code>ShowAndRun()</code> the last line of the hello world?</summary>
+<p>It shows the window and starts the event loop, and it doesn't return until the window is closed. Anything after it wouldn't run until then, so everything is set up first.</p>
+</details><details class="qa"><summary>Which layout would you pick for a list of titles in the center with a details panel on the right?</summary>
+<p>A border layout: one big thing in the center with smaller things around it. This is how the book GUI example is laid out.</p>
+</details><details class="qa"><summary>An image doesn't show up in a border layout. What do you check?</summary>
+<p>Its minimum size. It defaults to (0, 0), so call <code>SetMinSize</code> (for example <code>fyne.NewSize(100, 60)</code>) when using <code>ImageFillContain</code>.</p>
+</details><p><span class="src src-external">external</span> The Fyne code is copied from the slides and the book example and was not compiled, since Fyne wasn't available where I tested.</p>
+</section>
+<section class="note" id="fr-db">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Databases from Go: keys, init, CREATE, INSERT, SELECT, Excel</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li>Of the many database types (hierarchical, network, relational, object, graph, document), two matter today: <strong>relational (SQL)</strong> and <strong>document (NoSQL)</strong>. <a href="#db-types">types</a>.</li>
+    <li>Tables have rows and columns. A <strong>primary key</strong> uniquely identifies a row. A <strong>foreign key</strong> is a column in one table holding the primary key of a row in another. <a href="#rdbms-basics">basics</a>.</li>
+    <li>Open with <code>sql.Open("sqlite3", file)</code> and import the driver with <code>_</code> (import for side effects). <code>defer db.Close()</code>. <a href="#sqlite-setup">setup</a>.</li>
+    <li><code>init()</code> runs once, automatically, before anything else in the package (including <code>main</code>). <a href="#go-init">init</a>.</li>
+  </ul>
+  <h3>Worked example: the three tables</h3><pre><code>CREATE TABLE IF NOT EXISTS students(
+    banner_id INTEGER PRIMARY KEY,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    gpa REAL DEFAULT 0,
+    credits INTEGER DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS course(
+    course_prefix TEXT NOT NULL,
+    course_number INTEGER NOT NULL,
+    cap INTEGER DEFAULT 20,
+    description TEXT,
+    PRIMARY KEY(course_prefix, course_number));</code></pre>
+  <p><code>students</code> has a one-column primary key. <code>course</code> needs a <strong>two-column</strong> key because neither
+  <code>comp</code> nor <code>510</code> is unique alone. The <code>class_list</code> table ties them together with its own
+  primary key plus two foreign keys (a student and a course), and <code>ON DELETE CASCADE</code> removes class list rows when the
+  student or course is deleted. <a href="#sql-create">full CREATE notes</a>.</p>
+  <h3>Inserting: why placeholders matter</h3>
+  <p>Building the statement with <code>fmt.Sprintf</code> breaks twice: <code>%s</code> puts the text in without quotes (so SQL treats <code>Enping</code> as a column name),
+  and user data can change the meaning of the statement (<strong>SQL injection</strong>, the "little Bobby Tables" comic).
+  The fix is <code>?</code> placeholders, and passing values at execute time:</p><pre><code>statement := "INSERT INTO STUDENTS (banner_id, first_name, last_name, gpa, credits)" +
+    " VALUES (?, ?, ?, ?, ?)"
+prepped_statement, err := database.Prepare(statement)
+if err != nil {
+    log.Fatal(err)
+}
+prepped_statement.Exec(count, firstName, lastName, randGPA, randCredits)</code></pre>
+  <h3>Selecting, and reading user input safely</h3>
+  <p>Bare bones: <code>SELECT &lt;columns&gt; FROM &lt;table&gt; WHERE &lt;column&gt; = &lt;value&gt;</code>. The class exercise finds students
+  on probation (GPA below a cutoff the user types). The slide's input function had two bugs that the fixed tab in <a href="#sql-select">the SELECT note</a> corrects:
+  <code>ReadString("\n")</code> must be <code>'\n'</code> (a byte in single quotes, not a string), and the text needs <code>strings.TrimSpace</code> before <code>ParseFloat</code>.</p>
+  <h3>Excel with excelize</h3><pre><code>file, err := excelize.OpenFile("MedianIncome.xlsx")
+if err != nil {
+    log.Fatal(err)
+}
+all_rows, err := file.GetRows("h08")
+for _, row := range all_rows {
+    if len(row) &gt; 1 { // title rows have one cell; the data rows have many
+        fmt.Println(row[0], " \t:\t ", row[1])
+    }
+}</code></pre>
+  <p>Rows come back as <code>[][]string</code>. See <a href="#excel-read">reading Excel</a>.</p>
+  <h3>The trap</h3>
+  <p>The slide's <code>database.Exec(createStatement1)</code> ignores the returned error, so a typo in the SQL fails silently. Check the error.</p>
+  <h3>Practice</h3><details class="qa"><summary>Why does the <code>course</code> table need a two-column primary key?</summary>
+<p>Neither the prefix (<code>comp</code>) nor the number (<code>510</code>) is unique by itself, but the pair is, so the key is <code>PRIMARY KEY(course_prefix, course_number)</code>.</p>
+</details><details class="qa"><summary>Which table holds the foreign keys, and what do they point to?</summary>
+<p><code>class_list</code>. One points to a student (<code>banner_id</code>) and the other to a course (prefix and number).</p>
+</details><details class="qa"><summary>A user types <code>a', 'b'); DROP TABLE students; --</code> as a first name into a <code>Sprintf</code>-built INSERT. What happens, and what's the fix?</summary>
+<p>The finished text becomes an insert followed by a <code>DROP TABLE</code>, which is SQL injection. Use <code>VALUES (?, ?, ...)</code>, prepare the statement, and pass the values to <code>Exec</code>, so the values can't change what the SQL does.</p>
+</details><details class="qa"><summary>What does the blank import <code>_ "github.com/mattn/go-sqlite3"</code> do?</summary>
+<p>It imports the driver only for its side effects: the driver registers itself with <code>database/sql</code> when its package loads (through its <code>init</code>), so <code>sql.Open("sqlite3", ...)</code> can find it.</p>
+</details><details class="qa"><summary>When does <code>init()</code> run, and how many times?</summary>
+<p>When the package is loaded, before any other function in it including <code>main</code>, and once per program.</p>
+</details><details class="qa"><summary>Why check <code>len(row) &gt; 1</code> in the Excel loop?</summary>
+<p>The title rows have only one real cell, but the data rows have many, so it skips the titles and avoids indexing <code>row[1]</code> on a short row.</p>
+</details><p><span class="src src-external">external</span> The SQL was checked in Python's built-in SQLite earlier. The Go <code>database/sql</code> code was type-checked, not run against SQLite, because the driver couldn't be downloaded here.</p>
+</section>
+<section class="note" id="fr-test">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>go test: automated testing and the three kinds of tests</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li><strong>Automated tests</strong> run on every build and act as an extension of the compiler's error checking. <strong>Test first</strong> (TDD, purist version): write a failing test, then only write code when a test fails. <a href="#test-why">why test</a>.</li>
+    <li>Unit tests (one function), functional tests (does the app do what it should), acceptance tests (does it do what the client thinks it should). <a href="#test-why">kinds</a>.</li>
+    <li>Test files end in <code>_test.go</code>; functions start with <code>Test</code> and a capital, and take <code>t *testing.T</code>. Run with <code>go test</code> (this folder) or <code>go test ./...</code> (all folders). Report failures with <code>t.Error</code> or <code>t.Errorf</code>. <a href="#test-go-basics">Go tests</a>.</li>
+    <li><strong>Testing in packages:</strong> a test in the same package can see everything. A test in package <code>name_test</code> can only call exported functions, so it tests only the <strong>public interface</strong>.</li>
+    <li>Setup and teardown: <code>TestMain(m *testing.M)</code> (once per package) and <code>t.Cleanup</code> (per test). <a href="#test-setup">setup</a>.</li>
+  </ul>
+  <h3>Worked example: happy path, bad data, edge cases</h3>
+  <p>A function that turns text into an age from 0 to 150, with three tests, one for each kind:</p><pre><code>func TestParseAgeHappyPath(t *testing.T) {
+    got, err := ParseAge("20")
+    if err != nil || got != 20 {
+        t.Errorf("ParseAge(20) = %d, %v; want 20, nil", got, err)
+    }
+}
+
+func TestParseAgeBadData(t *testing.T) {
+    if _, err := ParseAge("twenty"); err == nil {
+        t.Error("expected an error for non-numeric input")
+    }
+}
+
+func TestParseAgeEdgeCases(t *testing.T) {
+    for _, s := range []string{"0", "150"} { // valid, at the boundary
+        if _, err := ParseAge(s); err != nil {
+            t.Errorf("ParseAge(%q) should be valid: %v", s, err)
+        }
+    }
+    for _, s := range []string{"-1", "151"} { // invalid, just outside
+        if _, err := ParseAge(s); err == nil {
+            t.Errorf("ParseAge(%q) should fail", s)
+        }
+    }
+}</code></pre>
+  <h3>The trap</h3>
+  <p>The "Unix way" means a passing test prints nothing, and only failures print. Failure output names the file and line:
+  <code>abs_test.go:30: Abs(-1) = 1; want 2</code>. Also remember the cache: a second <code>go test</code> with no changes prints <code>(cached)</code>.</p>
+  <h3>Practice</h3><details class="qa"><summary>Name the three kinds of tests and what each asks.</summary>
+<p>Unit: does this one function work? Functional: does the app do what it is supposed to do? Acceptance: does the app do what the client thinks it is supposed to do?</p>
+</details><details class="qa"><summary>A function accepts ages 0 to 150. Give one happy path, one bad data and two edge case tests.</summary>
+<p>Happy path: <code>"20"</code> gives 20. Bad data: <code>"twenty"</code> returns an error. Edge cases: <code>"0"</code> and <code>"150"</code> are valid; <code>"-1"</code> and <code>"151"</code> fail.</p>
+</details><details class="qa"><summary>How do you make a test only able to use the public interface of a package?</summary>
+<p>Put it in package <code>folderName_test</code> instead of the package itself. It can then only call exported (capitalized) symbols.</p>
+</details><details class="qa"><summary>What is the purist version of test driven development?</summary>
+<p>Write the test before you do anything else, even before installing libraries, and only write real code when a test fails.</p>
+</details><details class="qa"><summary>What are the three words that must be true of a test function's name and parameter?</summary>
+<p>It starts with <code>Test</code>, the next letter is a capital (PascalCase), and it takes exactly one parameter, a <code>*testing.T</code>.</p>
+</details><p><span class="src src-external">external</span> The three tests and the <code>name_test</code> package version were run with Go 1.24 and pass. Table tests, fuzz tests and coverage are crossed out on your sheet, so they aren't repeated here.</p>
+</section>
+<section class="note" id="fr-generics">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Generics: why, how, and the traps</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li><strong>Before generics (pre Go 1.18, 2022):</strong> to hold <code>Student</code> values in a tree you had to copy the tree struct and every function (<code>studentTree</code>), or use an interface. Duplicated code breaks <strong>DRY</strong> (Don't Repeat Yourself): copied code copies errors and a fix in one place doesn't fix the others. <a href="#gen-why">why</a>.</li>
+    <li><strong>The interface way</strong> lost type checking: it compiles but panics at run time. <a href="#gen-interface-tree">interface tree</a>.</li>
+    <li><strong>Generics:</strong> type parameters in square brackets. <a href="#gen-types">types and functions</a>.</li>
+  </ul>
+  <h3>Worked example: generic struct, function, interface, type term</h3><pre><code>// generic struct
+type BinTreeNode[T any] struct {
+    value T
+    left  *BinTreeNode[T]
+    right *BinTreeNode[T]
+}
+
+// generic function, two type parameters
+func Map[T1, T2 any](s []T1, f func(T1) T2) []T2 {
+    r := make([]T2, len(s))
+    for i, v := range s {
+        r[i] = f(v)
+    }
+    return r
+}
+
+// generic interface used as a constraint
+type difference[T any] interface {
+    getDifference(T) float64
+}
+
+func getBiggestDifference[T difference[T]](sliceOfStuff []T, item T) T { /* ... */ }
+
+// type term with ~ (accepts defined types like score)
+type Integer interface {
+    ~int | ~int8 | ~int16 | ~int32 | ~int64 |
+        ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
+}
+
+func divAndRemainder[T Integer](num, denom T) (T, T, error) { /* ... */ }</code></pre>
+  <p>The same <code>divAndRemainder</code> now works for <code>int16</code>, <code>int32</code> and <code>int64</code> (the opening question of the deck), and for
+  <code>type score int</code>, but only because of the <code>~</code>. A good link to Quiz 5 Q1: a plain interface like <code>students</code> says "any type with these methods";
+  a constraint like <code>Integer</code> says "any type from this set of types".</p>
+  <h3>Operator overloading and idiomatic Go</h3>
+  <ul>
+    <li>Operator overloading (redefining <code>+</code> for your type, as in Python and C++) does not exist in Go, and won't be added, partly for readability, since Go has few keywords but many operators.</li>
+    <li>Idiomatic Go after generics: use <code>any</code> instead of <code>interface{}</code>, and you don't need <code>float64</code> for every number.</li>
+  </ul>
+  <h3>The traps</h3>
+  <ul>
+    <li><code>[T any]</code> stores values but can't compare them. Use a method constraint, or <code>cmp.Ordered</code> for <code>&lt;</code>.</li>
+    <li>In <code>getBiggestDifference</code>, <code>var biggest T</code> starts as a zero value, and an area difference can be negative, so use an absolute value.</li>
+    <li>Without <code>~</code>, <code>score</code> doesn't satisfy <code>Integer</code>: <code>score does not satisfy Integer (possibly missing ~ for int in Integer)</code>.</li>
+  </ul>
+  <h3>Practice</h3><details class="qa"><summary>What was the pre-generics way to build a tree of students, and what was wrong with each option?</summary>
+<p>Copy the tree and its functions for each type (<code>studentTree</code>): duplicated code that breaks DRY. Or use an <code>orderable</code> interface: no duplication, but you lose type checking, so comparing a Student to an Instructor compiles and then panics.</p>
+</details><details class="qa"><summary>What does <code>func Map[T1, T2 any](s []T1, f func(T1) T2) []T2</code> do?</summary>
+<p>It applies <code>f</code> to every element of a slice of any type and returns a new slice of whatever type <code>f</code> returns. The compiler infers T1 and T2 from the arguments.</p>
+</details><details class="qa"><summary>What does the <code>~</code> in <code>~int</code> allow?</summary>
+<p>Any type whose underlying type is <code>int</code>, such as <code>type score int</code> (and enums built this way). Without it, only plain <code>int</code> matches.</p>
+</details><details class="qa"><summary>Why can an <code>Integer</code> interface only be used with generics?</summary>
+<p>It lists a set of types joined by <code>|</code> instead of methods, so it can only act as a constraint on a type parameter, not as the type of an ordinary variable.</p>
+</details><details class="qa"><summary>Does Go have operator overloading? Why not?</summary>
+<p>No, and it won't. Go has few keywords but a lot of operators, and letting types redefine them would hurt readability.</p>
+</details><p><span class="src src-external">external</span> The generic code and the traps above were compiled and run with Go 1.24.</p>
+</section>
+<section class="note" id="fr-embed-wasm-cv">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>go:embed, WebAssembly and OpenCV</h2>
+
+
+  <h3>go:embed</h3>
+  <ul>
+    <li>Added in Go 1.16 (2021). Puts files <strong>inside the executable</strong>, so you can give someone one file. Works for text, images, and so on. <a href="#go-embed">go:embed</a>.</li>
+    <li>The directive goes in a comment directly above a package-level variable of type <code>embed.FS</code>.</li>
+  </ul><pre><code>//go:embed assets/*
+var EmbeddedAssets embed.FS
+
+func loadEmbeddedTextFile(name string) []string {
+    embeddedFile, err := EmbeddedAssets.ReadFile(name) // bytes
+    if err != nil {
+        log.Fatal("Error:", err)
+    }
+    return strings.Split(string(embeddedFile), "\n")
+}</code></pre>
+  <p>Why it matters for WebAssembly: a browser program can't open local files, so embedding is how it gets its data (the other way is HTTP).
+  Traps: the pattern must match files that exist (otherwise a compile error), and a file ending in a newline leaves an empty last element after <code>Split</code>.</p>
+  <h3>WebAssembly</h3>
+  <ul>
+    <li><strong>What:</strong> a stack-based virtual machine compile target that runs in the browser. <a href="#wasm-stack-vm">stack VM</a>.</li>
+    <li><strong>History:</strong> JavaScript was the only browser language, and was slow and dynamically typed; 2013 asm.js (a JavaScript subset for compiled languages); 2015 evolved into WebAssembly; 2017 MVP in all major browsers; 2025 WebAssembly 3.0 added garbage collection and a 64-bit mode. <a href="#wasm-history">history</a>.</li>
+    <li><strong>Uses:</strong> games and computation-heavy work in the browser, Fyne apps on the web, and (with WASI) outside the browser with strict access limits. <a href="#wasm-wasi">WASI</a>.</li>
+    <li><strong>Pros and cons:</strong> see <a href="#final-wasm-pros">the summary</a>. The key Go cost is the 2 MB minimum, because the Go runtime is compiled in.</li>
+    <li>Build with <code>GOOS=js GOARCH=wasm</code>. It is always cross compiled.</li>
+  </ul>
+  <h3>OpenCV and GoCV: finding faces and marking up the image</h3>
+  <ul>
+    <li>OpenCV is a mature C++ computer vision library (first released 2000); GoCV wraps it for Go through cgo. <a href="#cv-intro">intro</a>.</li>
+    <li>Face finding uses a <strong>Haar cascade classifier</strong>: load an XML model such as <code>haarcascade_frontalface_alt2.xml</code>, run it on each frame, and get back a list of rectangles. <a href="#cv-face">face detection</a>.</li>
+    <li>Marking up the image: draw a rectangle on the frame around each face, in a colour such as <code>color.RGBA{0, 0, 255, 0}</code>, then show it in a window.</li>
+    <li><strong>Bit flags</strong> (Quiz 5 Q3): OpenCV packs many yes/no options into one integer, each flag a power of two, set with <code>|</code> and tested with <code>&amp;</code>. <a href="#cv-bitflags">bit flags</a>.</li>
+  </ul><pre><code>const (
+    EVENT_FLAG_LBUTTON = 1
+    EVENT_FLAG_RBUTTON = 2
+    EVENT_FLAG_CTRLKEY = 8
+)
+
+flags := EVENT_FLAG_RBUTTON | EVENT_FLAG_CTRLKEY // 2 | 8 = 10, binary 00001010
+if flags&amp;EVENT_FLAG_RBUTTON != 0 {               // Go needs the != 0
+    fmt.Println("right button is down")
+}</code></pre>
+  <h3>Practice</h3><details class="qa"><summary>What does <code>//go:embed assets/*</code> do, and where must it go?</summary>
+<p>It puts every file in the <code>assets</code> folder into the executable and exposes them as an <code>embed.FS</code>. It must sit in a comment directly above a package-level variable of type <code>embed.FS</code>.</p>
+</details><details class="qa"><summary>(Quiz 5 Q3) Why would OpenCV use bit flags in an int instead of a series of booleans, even in the 2020s?</summary>
+<p>A boolean takes a whole byte, so 16 flags across hundreds of windows adds up. Packing the flags into the bits of one integer uses far less memory, and you set them with OR and check them with AND.</p>
+</details><details class="qa"><summary>Give two advantages and two disadvantages of WebAssembly for Go.</summary>
+<p>Advantages: much faster than JavaScript for games and heavy computation; sandboxed in the browser (WASI limits access elsewhere). Disadvantages: the Go runtime is compiled in, so binaries are at least about 2 MB; always cross compiled; foreign dependencies like Qt or GTK are harder.</p>
+</details><details class="qa"><summary>How do you find faces in an image with GoCV?</summary>
+<p>Load a Haar cascade classifier from an XML file, run it on each frame, and it returns rectangles. Then draw a rectangle on the image for each one and display it.</p>
+</details><p><span class="src src-external">external</span> The bit flag snippet is the runnable version from the bit flags note (the slide's <code>if flags &amp; EVENT_FLAG_RBUTTON</code> doesn't compile in Go). The GoCV code was not compiled; GoCV wasn't available where I tested.</p>
+</section>
+<section class="note" id="fr-basics">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Before the midterm: Go basics and CS1 in Go</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li><strong>Characteristics:</strong> built at Google by Griesemer, Pike and Thompson; <strong>compiled</strong> to a native binary, usually <strong>statically linked</strong> (one self-contained file), <strong>statically typed</strong>, memory safe, garbage collected, built around concurrency. <a href="#overview">what Go is</a>.</li>
+    <li><strong>Comments:</strong> <code>// line</code> and <code>/* block */</code>.</li>
+    <li><strong>Strict about mess:</strong> formatting is required (<code>gofmt</code>), and an unused variable or import is a compile error where other languages only warn.</li>
+    <li><strong>Loops:</strong> only <code>for</code>; no <code>while</code> (use <code>for cond {}</code>). <strong>If/else</strong> with no parentheses.</li>
+    <li><strong>Zero values:</strong> uninitialized variables are <code>0</code>, <code>""</code>, <code>false</code> or <code>nil</code>.</li>
+    <li><strong>Strings:</strong> a string is bytes; <code>len</code> counts bytes, and a rune is one character.</li>
+    <li><strong>Functions:</strong> multiple return values, and <em>return types</em> vs <em>return parameters</em> (named results). <a href="#functions">functions</a>.</li>
+  </ul>
+  <h3>Worked example</h3><pre><code>func divAndRemainder(num, denom int) (result int, remainder int, err error) {
+    if denom == 0 {
+        err = errors.New("cannot divide by zero")
+        return
+    }
+    result, remainder = num/denom, num%denom
+    return
+}
+
+fmt.Println(divAndRemainder(17, 5)) // 3 2 &lt;nil&gt;
+fmt.Println(divAndRemainder(1, 0))  // 0 0 cannot divide by zero
+
+s := "héllo"
+fmt.Println(len(s), len([]rune(s))) // 6 5: bytes vs characters</code></pre>
+  <p><code>(int, int, error)</code> would be only the return <em>types</em>. Giving them names (<code>result int, remainder int, err error</code>) makes them
+  <strong>return parameters</strong>: they start at their zero values and a bare <code>return</code> sends them back.</p>
+  <h3>The trap</h3>
+  <p>Don't write <code>while</code>, and don't leave an import or variable unused. Neither compiles.</p>
+  <h3>Practice</h3><details class="qa"><summary>Is Go interpreted or compiled? Statically or dynamically typed? Statically or dynamically linked (usually)?</summary>
+<p>Compiled, statically typed, and usually statically linked.</p>
+</details><details class="qa"><summary>How do you write a while loop in Go?</summary>
+<p>You use <code>for</code> with just a condition: <code>for n &gt; 0 { n-- }</code>.</p>
+</details><details class="qa"><summary>What is the zero value of an uninitialized <code>int</code>, <code>string</code>, <code>bool</code> and pointer?</summary>
+<p><code>0</code>, <code>""</code>, <code>false</code> and <code>nil</code>.</p>
+</details><details class="qa"><summary>What does <code>len("héllo")</code> return, and why?</summary>
+<p>6. The accented é takes two bytes, and <code>len</code> counts bytes. <code>len([]rune(s))</code> gives 5 characters.</p>
+</details><details class="qa"><summary>What is the difference between return types and return parameters?</summary>
+<p>Return types only list the types, <code>(int, error)</code>. Return parameters also name them, <code>(result int, err error)</code>, so they exist as zero-valued variables inside the function and a bare <code>return</code> returns them.</p>
+</details><details class="qa"><summary>Where does the program start, and which names are visible to other packages?</summary>
+<p>At <code>func main()</code> in <code>package main</code>. Names that start with a capital letter are exported; lowercase names are visible only inside the package.</p>
+</details><p><span class="src src-external">external</span> Checked by running: the divide example, the rune count (<code>6 5</code>) and the zero values.</p>
+</section>
+<section class="note" id="fr-collections">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Slices, maps and structs</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li><strong>Arrays</strong> have a fixed size that is part of their type, which is limiting. <strong>Slices</strong> are resizable views into an array: a pointer, a <code>len</code> and a <code>cap</code>. <a href="#slices">slices</a>.</li>
+    <li>Create with <code>make([]string, 5, 10)</code> (type, length, capacity) and grow with <code>append</code>, which returns a possibly new slice.</li>
+    <li><strong>Maps</strong> are hash tables. Create with <code>make</code> or a literal. A missing key gives the zero value; use comma-ok to tell the difference. Writing to a nil map panics. <a href="#maps">maps</a>.</li>
+    <li><strong>Structs</strong> have fields; a struct made with no values gets the zero value for every field. <a href="#structs">structs</a>.</li>
+  </ul>
+  <h3>Worked example</h3><pre><code>names := make([]string, 5, 10)
+fmt.Println(len(names), cap(names)) // 5 10
+
+wages := map[string]float32{"Ed": 450.17}
+v, ok := wages["John"]
+fmt.Println(v, ok) // 0 false: missing key, zero value, ok is false
+
+type Player struct {
+    Name         string
+    Health       int
+    JumpDistance int
+}
+var zero Player              // {Name: Health:0 JumpDistance:0}
+p3 := Player{Name: "Luigi", Health: 1} // JumpDistance stays 0</code></pre>
+  <p>Reading a nil map is fine (it returns the zero value), but <code>nilMap["x"] = 1</code> panics with <code>assignment to entry in nil map</code>. That's why you <code>make</code> a map first.</p>
+  <h3>The trap</h3>
+  <p>A slice passed to a function is passed by value, but the value is a pointer, length and capacity, so the function <em>can</em> change the elements the caller sees,
+  and can't change what the caller's variable points to. A sub-slice like <code>names[:3]</code> shares the same array.</p>
+  <h3>Practice</h3><details class="qa"><summary><code>make([]int, 3, 10)</code>: what are <code>len</code> and <code>cap</code>?</summary>
+<p><code>len</code> is 3 and <code>cap</code> is 10.</p>
+</details><details class="qa"><summary>What does <code>wages["John"]</code> return if John isn't in the map? How do you tell that apart from a stored 0?</summary>
+<p>The zero value (0 here), with no error. Use <code>v, ok := wages["John"]</code>; <code>ok</code> is false when the key is missing.</p>
+</details><details class="qa"><summary>Why use slices instead of arrays?</summary>
+<p>An array's size is fixed and part of its type. A slice can grow with <code>append</code> and tracks its own length and capacity.</p>
+</details><details class="qa"><summary>What are the field values of <code>var p Player</code> (Name string, Health int, JumpDistance int)?</summary>
+<p>All zero values: <code>Name</code> is <code>""</code>, <code>Health</code> is 0 and <code>JumpDistance</code> is 0.</p>
+</details><p><span class="src src-external">external</span> Checked by running: <code>len 5 cap 10</code>, the missing key result, the nil map behavior, and the struct zero values.</p>
+</section>
+<section class="note" id="fr-methods">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Methods, receivers and first-class functions</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li>Create a method for a struct type by writing a receiver before the name, <strong>outside</strong> the struct. <a href="#methods">methods</a>.</li>
+    <li><strong>Parameters are pass by value</strong> for functions and methods, receivers included.</li>
+    <li>A <strong>pointer receiver</strong> gets a copy of the address, so it can change the caller's struct (mutable, the "non-const" method). A <strong>value receiver</strong> gets a copy of the struct, so changes are lost (the "const" kind, though Go has no <code>const</code> methods). <a href="#receivers">receivers</a>.</li>
+    <li>Call methods with the dot; Go takes the address for you when needed (<code>p.Rename(...)</code> on an addressable variable). <a href="#method-sugar">sugar</a>.</li>
+    <li><strong>Functions and methods are first class</strong>: assign them to variables, pass them as parameters. <a href="#first-class-functions">first-class</a>.</li>
+  </ul>
+  <h3>Worked example: Quiz 2 Q4</h3><pre><code>func (account *bankAccount) updateName(newName string) { // mutable
+    account.name = newName
+}
+func (account bankAccount) updateName(newName string) { // immutable
+    account.name = newName
+}</code></pre>
+  <p><strong>Full credit answer:</strong> the pointer receiver changes the caller's original account, so the new name sticks; the value receiver only changes its own copy, and the name is
+  lost when the method returns. Neither returns anything.</p>
+  <h3>Worked example: Quiz 2 Q2, the nil check</h3><pre><code>func (account *bankAccount) addInterest() {
+    if account == nil {
+        return // calling on nil is legal, so handle it first
+    }
+    interest := float64(account.balance) * InterestRate
+    account.balance += int(math.Round(interest))
+}</code></pre>
+  <p>Points lost on the quiz: no nil check. Also <code>math.Round</code> (not <code>math.round</code>), <code>InterestRate</code> (capitalization is part of the name), and
+  converting the <code>int</code> balance to <code>float64</code> and back.</p>
+  <h3>Worked example: first class</h3><pre><code>doubler := func(x int) int { return x * 2 } // a function in a variable
+
+func apply(f func(int) int, v int) int { return f(v) } // a function as a parameter
+fmt.Println(apply(doubler, 21)) // 42</code></pre>
+  <h3>The trap</h3>
+  <p>In the same program, a value-receiver <code>RenameCopy</code> left the name as <code>Mario</code>, and the pointer-receiver <code>Rename</code> changed it to <code>Luigi</code>.
+  If a method must change the struct, it needs the <code>*</code>.</p>
+  <h3>Practice</h3><details class="qa"><summary>(Quiz 2 Q4) What is the difference between the two <code>updateName</code> methods?</summary>
+<p>See above: the pointer receiver changes the caller's account; the value receiver changes only a copy, so the caller's name is unchanged.</p>
+</details><details class="qa"><summary>Go has no <code>const</code> methods. What plays that role?</summary>
+<p>A value receiver. It works on a copy, so it can't change the original. A pointer receiver is the non-const kind.</p>
+</details><details class="qa"><summary>Are parameters passed by value or by reference?</summary>
+<p>By value, always, for functions and methods. To change the caller's data you pass a pointer (the pointer itself is copied, but it points at the same data).</p>
+</details><details class="qa"><summary>What does it mean that functions are first class?</summary>
+<p>They are values: you can store one in a variable and pass one as a parameter, which is how callbacks work.</p>
+</details><p><span class="src src-external">external</span> The two receiver methods and the first class example were run: the value receiver left the name unchanged, the pointer receiver changed it, and <code>apply(doubler, 21)</code> gives 42.</p>
+</section>
+<section class="note" id="fr-errors">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Errors, defer, panic and recover</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li><strong>Errors are values.</strong> Go has no exceptions: a function that can fail returns an <code>error</code> as its last value, and you check <code>if err != nil</code>. Don't throw it away with <code>_</code>. <a href="#errors">errors</a>.</li>
+    <li><code>defer</code> runs a call when the function exits, last in first out. <a href="#defer">defer</a>.</li>
+    <li><code>panic</code> unwinds the function; <code>recover</code> (only inside a deferred function) stops it. <a href="#final-panic">panic and recover</a>.</li>
+  </ul>
+  <h3>Worked example</h3><pre><code>func safeDiv(a, b int) (res int, err error) {
+    defer func() {
+        if r := recover(); r != nil {
+            err = fmt.Errorf("recovered: %v", r)
+        }
+    }()
+    return a / b, nil
+}
+
+fmt.Println(safeDiv(10, 2)) // 5 &lt;nil&gt;
+fmt.Println(safeDiv(1, 0))  // 0 recovered: runtime error: integer divide by zero</code></pre>
+  <h3>Errors from a web request (from the class code)</h3>
+  <p>Each step fails differently: a bad URL fails when making the request, a down server fails in <code>client.Do</code> (<code>connection refused</code>), a JSON mismatch fails in <code>Decode</code>.
+  The key trap: a <strong>404 or 500 is not an error from <code>Do</code></strong>. The server did answer, so <code>err</code> is nil, and you must check <code>StatusCode</code> yourself. <a href="#http-errors">web errors</a>.</p>
+  <h3>The trap</h3>
+  <p><code>defer</code> in a loop doesn't run at the end of each iteration. All the deferred calls pile up until the whole function returns, so files stay open. Move the body into its own function.</p>
+  <h3>Practice</h3><details class="qa"><summary>What order do three <code>defer fmt.Println(i)</code> calls (i = 1, 2, 3) print in?</summary>
+<p>3, 2, 1: last in, first out.</p>
+</details><details class="qa"><summary>Where does <code>recover()</code> work, and what does it return outside a panic?</summary>
+<p>Only inside a deferred function. Outside a panic it returns <code>nil</code>.</p>
+</details><details class="qa"><summary><code>http.Get</code> returns a 404. Is <code>err</code> set?</summary>
+<p>No. The server answered, so <code>err</code> is nil. You have to check <code>resp.StatusCode</code>.</p>
+</details><details class="qa"><summary>Why is throwing an error away with <code>_</code> a problem?</summary>
+<p>It compiles, but a real failure vanishes silently instead of being handled, which is considered a serious anti-pattern.</p>
+</details><p><span class="src src-external">external</span> The <code>safeDiv</code> example and the defer order were run with Go 1.24.</p>
+</section>
+<section class="note" id="fr-interfaces">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Interfaces, the empty interface and type assertions</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li>An interface is a set of method signatures. Types satisfy it <strong>implicitly</strong> by having all the methods; there's no <code>implements</code>. <a href="#interfaces-implicit">implicit</a>.</li>
+    <li>The method name, parameters and return type must match exactly. Methods in the same package count.</li>
+    <li><strong>Empty interface</strong> <code>interface{}</code> (now <code>any</code>) has no methods, so every type matches. Use sparingly, since it throws away static typing. <a href="#empty-interface">empty interface</a>.</li>
+    <li><strong>Type assertion ("casting"):</strong> <code>t := x.(T)</code> panics if x isn't a T; <code>t, ok := x.(T)</code> doesn't. <a href="#type-assertions">assertions</a>.</li>
+  </ul>
+  <h3>Worked example: Quiz 5 Q1</h3><pre><code>type students interface {
+    HowLongToGraduation() int
+    CalcGPA(int, float64) float64
+}</code></pre>
+  <h3>Worked example: Quiz 3 Q2</h3><pre><code>type paidEmployee interface {
+    calculatePay() float64
+}
+
+func (emp HourlyEmployee) calculatePay() float64 { // outside the struct, with a receiver
+    return emp.hourlyrate * emp.NumberOfHours
+}
+
+var p paidEmployee = HourlyEmployee{"Chris", 20, 10}
+var q paidEmployee = &amp;HourlyEmployee{"Ann", 15, 4}
+fmt.Println(p.calculatePay(), q.calculatePay()) // 200 60</code></pre>
+  <p>Because the receiver is a value, both <code>HourlyEmployee</code> and <code>*HourlyEmployee</code> satisfy the interface.</p>
+  <h3>Worked example: Quiz 2 Q1</h3>
+  <p><code>savingsAccount</code> needs <code>addInterest()</code> and <code>getBalance()</code>. <code>bankAccount</code> has <code>addInterest</code> but no <code>getBalance</code>, so it is <strong>not</strong> a <code>savingsAccount</code>.
+  Even after adding <code>getBalance</code>, if both methods have pointer receivers, only <code>*bankAccount</code> satisfies it, never plain <code>bankAccount</code>.</p>
+  <h3>Type assertion in action</h3><pre><code>var x any = "hi"
+n, ok := x.(int)
+fmt.Println(n, ok) // 0 false: the failed value is the zero value of int
+
+if h, ok := q.(HourlyEmployee); ok {
+    fmt.Println(h.name) // use it as an HourlyEmployee
+}</code></pre>
+  <h3>The trap</h3>
+  <p>The failed assertion value is the <strong>zero value of T</strong> (0 for int, <code>""</code> for string, nil for pointers), not always nil.</p>
+  <h3>Practice</h3><details class="qa"><summary>Write an interface <code>students</code> with <code>HowLongToGraduation()</code> returning an int and <code>CalcGPA</code> taking an int and a float64 and returning a float64.</summary>
+<p><code>type students interface { HowLongToGraduation() int; CalcGPA(int, float64) float64 }</code> (on separate lines in real code).</p>
+</details><details class="qa"><summary><code>HourlyEmployee</code> has fields only. How do you make it a <code>paidEmployee</code>?</summary>
+<p>Write <code>func (emp HourlyEmployee) calculatePay() float64</code> outside the struct, with a matching name, no parameters and a <code>float64</code> return.</p>
+</details><details class="qa"><summary>When is a type a member of an interface?</summary>
+<p>When it has every method in the interface, with matching names, parameters and return types. Nothing has to be declared.</p>
+</details><details class="qa"><summary>What does <code>x.(int)</code> do if x holds a string? And <code>n, ok := x.(int)</code>?</summary>
+<p>The first panics. The second gives <code>n == 0</code> and <code>ok == false</code>.</p>
+</details><p><span class="src src-external">external</span> These were compiled and run, including the failed assertion giving <code>0 false</code>.</p>
+</section>
+<section class="note" id="fr-conc">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Goroutines, channels and WaitGroups: Quiz 4</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li>Put <code>go</code> in front of a function call to run it as a goroutine. No return values. When <code>main</code> returns, the program exits, goroutines or not. <a href="#conc-go-keyword">go keyword</a>.</li>
+    <li>A <strong>channel</strong> passes data between goroutines: <code>make(chan string)</code>, <code>ch &lt;- v</code> to send, <code>v := &lt;-ch</code> to receive. On an unbuffered channel each side sleeps until the other is ready. <a href="#conc-channels">channels</a>.</li>
+    <li><strong>Direction:</strong> <code>chan&lt;- int</code> is send-only; <code>&lt;-chan int</code> is receive-only. The compiler enforces it. <a href="#conc-directional">directional</a>.</li>
+    <li><strong>WaitGroup</strong>: <code>Add</code> before starting, <code>Done</code> when finished, <code>Wait</code> to block. <a href="#conc-waitgroup">WaitGroup</a>.</li>
+    <li>If every goroutine is asleep, Go panics with <code>all goroutines are asleep - deadlock!</code>.</li>
+  </ul>
+  <h3>Worked example: Quiz 4 Q1a</h3><pre><code>func main() {
+    for i := 1; i &lt;= 5; i++ {
+        go fmt.Println("i =", 100/i)
+    }
+}</code></pre>
+  <p>Nothing prints because <code>main</code> returns before the goroutines get to run. The fix is to wait:</p><pre><code>var wg sync.WaitGroup
+for i := 1; i &lt;= 3; i++ {
+    wg.Add(1)
+    go func(id int) {
+        defer wg.Done()
+        fmt.Printf("Worker %d done\n", id)
+    }(i)
+}
+wg.Wait() // main now waits for every goroutine</code></pre>
+  <h3>Worked example: Quiz 4 Q1b and Q1c</h3><pre><code>func calculator(n int, comm chan&lt;- int) {
+    nthPrime := countPrimes(n)
+    comm &lt;- nthPrime
+}</code></pre>
+  <ul>
+    <li><strong>Type of <code>comm</code>:</strong> a <em>send-only channel of int</em>.</li>
+    <li><strong>If <code>comm</code> is full:</strong> the send on the last line <em>blocks</em>; the goroutine sleeps until another goroutine receives a value, then the send completes. It is a deadlock only if no one ever receives.</li>
+  </ul>
+  <h3>The trap</h3>
+  <p>Don't say "deadlock" for a full channel, and don't say "a channel" when the question is about direction.</p>
+  <h3>Practice</h3><details class="qa"><summary>(Quiz 4 Q1a) Why does the <code>go fmt.Println</code> loop print nothing, and how do you fix it?</summary>
+<p>main returns before the goroutines run, and the program exits when main returns. Fix with a <code>sync.WaitGroup</code> (a <code>time.Sleep</code> only hides the problem).</p>
+</details><details class="qa"><summary>(Quiz 4 Q1b) What is the type of <code>comm chan&lt;- int</code>?</summary>
+<p>A send-only channel of ints. Receiving from it inside the function is a compile error.</p>
+</details><details class="qa"><summary>(Quiz 4 Q1c) What happens when the send on a full <code>comm</code> runs?</summary>
+<p>The goroutine blocks (sleeps) until some other goroutine consumes a value, then the send completes. Not a deadlock unless nobody ever receives.</p>
+</details><details class="qa"><summary>What does <code>wg.Add(1)</code> before <code>go</code> and <code>defer wg.Done()</code> inside it accomplish?</summary>
+<p>It counts the goroutine in before it starts, and counts it out when it finishes, so <code>wg.Wait()</code> unblocks when the counter returns to 0.</p>
+</details><details class="qa"><summary>What does <code>&lt;-chan string</code> mean on a parameter?</summary>
+<p>Receive-only: the function can read from it but sending is a compile error.</p>
+</details><p><span class="src src-external">external</span> Checked by running: the loop printed nothing without waiting; with a full buffered channel of size 1, the goroutine stayed blocked until main received a value, then finished.</p>
+</section>
+<section class="note" id="fr-api">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>APIs and JSON</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li><strong>Consuming an API:</strong> make an HTTP request (<code>http.NewRequestWithContext</code>, <code>client.Do</code>), check the status, and decode the body. <a href="#rest-apis">REST APIs</a> and <a href="#net-http">net/http</a>.</li>
+    <li><strong>JSON to structs:</strong> each JSON object becomes a struct, each list a slice, nested objects nested structs, with <strong>struct tags</strong> to map names. <a href="#json-structs">JSON structs</a>.</li>
+    <li>Decode with <code>json.NewDecoder(response.Body).Decode(&amp;v)</code>. Pass a <strong>pointer</strong>, since Go passes by value. <a href="#json-decode">decode</a>.</li>
+  </ul>
+  <h3>Worked example</h3><pre><code>type Entry struct {
+    URL          string `json:"url"`
+    Name         string `json:"name"`
+    SeedCount    int    `json:"seed_count"`
+}
+
+var jsonResponse OpenLibrarySearchResponse
+err := json.NewDecoder(response.Body).Decode(&amp;jsonResponse)</code></pre>
+  <h3>The traps</h3>
+  <ul>
+    <li><strong>Lowercase fields are skipped silently.</strong> The decoder is in another package, so a field like <code>title</code> stays empty with no error. <code>go vet</code> catches it.</li>
+    <li>A missing JSON key leaves the field at zero; an extra key is ignored; a wrong type is an error.</li>
+    <li>An LLM is good at writing these structs from a sample (a small, self-contained, well known problem), as long as the sample includes every optional field. It is bad at staying current: many still suggest <code>http.Get</code> instead of <code>NewRequestWithContext</code>.</li>
+  </ul>
+  <h3>Practice</h3><details class="qa"><summary>Why must you pass <code>&amp;jsonResponse</code> to <code>Decode</code>?</summary>
+<p>Go passes by value, so <code>Decode</code> needs the address to fill in your variable, not a copy.</p>
+</details><details class="qa"><summary>A struct field is <code>title string `json:"title"`</code> and decoding leaves it empty with no error. Why?</summary>
+<p>It's lowercase, so unexported. The decoder lives in another package and can't set it. Rename it <code>Title</code>.</p>
+</details><details class="qa"><summary>What is the struct tag <code>`json:"seed_count"`</code> for?</summary>
+<p>It maps the JSON key <code>seed_count</code> to the Go field, since JSON names and Go's capitalized field names differ.</p>
+</details><details class="qa"><summary>What happens to a JSON key that isn't in your struct?</summary>
+<p>It is ignored, with no error.</p>
+</details><p><span class="src src-external">external</span> The lowercase field behavior and the other decode cases were verified earlier by running them.</p>
+</section>
+<section class="note" id="fr-news">
+  <span class="tag">review</span>
+  <span class="src src-personal">personal notes</span>
+  <h2>Go news, current events, and the industry questions</h2>
+
+
+  <h3>What to know</h3>
+  <ul>
+    <li>Go news slots in your notes: the 2026 JetBrains Go survey link in the testing deck, the news item on the context and TUI deck, and <a href="#hiring-takeaways">the hiring takeaways</a>.</li>
+    <li>The hiring readings in one line each: the MIT paper says AI-written applications erode signal, so firms rely on referrals and interviews and hire fewer entry-level people; Strada says employers still expect more entry-level hiring and value critical thinking and communication; the manager's story says live conversation beats polished CVs.</li>
+    <li>LLMs: good at limited, self-contained, well known problems; bad at larger context and staying current. <a href="#llm-discussion">LLMs</a>.</li>
+  </ul>
+  <h3>Worked example: Quiz 5 Q2</h3>
+  <ul>
+    <li><strong>1970s:</strong> equipment cost (hardware was the expensive part).</li>
+    <li><strong>Late 2010s:</strong> how expensive developers are.</li>
+    <li><strong>In four years:</strong> likely a mix of token optimization and developer time, including time spent reading code vs writing it.</li>
+  </ul>
+  <h3>Worked example: Quiz 3 Q3, what is a PIP?</h3>
+  <p>A performance improvement plan is meant to give a way to let go of an underperforming employee while giving them a chance to keep their job by hitting measurable benchmarks, and to retain employees and avoid expensive firing costs.
+  It is often used instead to get rid of employees who generate less value than their salaries. <a href="#quiz3-q3">Quiz 3 Q3</a>.</p>
+  <h3>Worked example: Quiz 3 Q1, the podcast</h3>
+  <p>When the question names the podcast, answer from it: two things that disqualify applicants were <strong>not researching the company</strong> and <strong>showing up late</strong>. <a href="#quiz3-q1">Quiz 3 Q1</a>.</p>
+  <h3>Practice</h3><details class="qa"><summary>(Quiz 5 Q2) What did we optimize for in the 1970s, the late 2010s, and what might we in four years?</summary>
+<p>Equipment cost; developer cost; likely a mix of token optimization and developer time (reading vs writing).</p>
+</details><details class="qa"><summary>(Quiz 3 Q3) What is a PIP supposed to do, and what is it usually used for?</summary>
+<p>Meant to give an underperforming employee a measurable path to keep their job; often used to push out employees who produce less value than their salary.</p>
+</details><details class="qa"><summary>What did the MIT paper find firms do when AI erodes the signal in applications?</summary>
+<p>They rely more on referrals, recruiters, experience and credentials, run tougher interviews, and hire less, especially for entry-level roles.</p>
+</details><details class="qa"><summary>What did the Strada survey say employers value most in new graduates?</summary>
+<p>Critical thinking and communication (both rated 4.3 of 5), above AI literacy (3.6). Related work experience ranks highest for candidates.</p>
+</details><details class="qa"><summary>When is an LLM a good tool for Go, per your notes?</summary>
+<p>For limited-scope, self-contained, well-known problems like turning a JSON sample into Go structs. Double-check code that has to fit a larger context or use newer APIs.</p>
+</details><p><span class="src src-external">external</span> The Strada and paper numbers are from the readings you gave me; I could not open the JetBrains Go survey.</p>
 </section>
     </div>
 
