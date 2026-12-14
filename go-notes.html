@@ -8115,6 +8115,282 @@ err := json.NewDecoder(response.Body).Decode(&amp;jsonResponse)</code></pre>
 </details><p><span class="src src-external">external</span> The Strada and paper numbers are from the readings you gave me; I could not open the JetBrains Go survey.</p>
 </section>
     </div>
+    <div class="chapter" id="ch-practice-final" data-title="Practice final exam" data-num="26">
+      <header class="chapter-head"><span class="chapter-num">Chapter 26</span><h2 class="chapter-title">Practice final exam</h2><p>New questions modeled on the midterm, with answers and grading notes</p></header>
+<section class="note" id="pe-intro">
+  <span class="tag">practice</span>
+  <span class="src src-external">external</span>
+  <h2>Practice final: how it's built and how to use it</h2>
+
+
+  <p>These questions are modeled on your midterm: the same mix and the same difficulty. Each question has a <strong>point value</strong>
+  that adds up to <strong>100</strong>, plus a short extra section. Click a question to reveal the answer and the grading notes.
+  I wrote them, so they are not from your instructor, and the topics follow your review sheet.</p>
+  <h3>How the midterm was built, and how this copies it</h3>
+  <ul>
+    <li><strong>A file reading function (midterm Q2, 30 pts):</strong> practice Q1 is the same kind of task (read a file, process each line, report counts), 20 points to write it plus 10 to test it.</li>
+    <li><strong>Slices, structs and basic data (midterm Q3):</strong> practice Q2, with code to read, a zero value question, an update, an append and a JSON question.</li>
+    <li><strong>Computer science concepts (midterm Q4):</strong> practice Q3, short definitions worth 5 points each. Answer in two or three sentences.</li>
+    <li><strong>Interfaces and receivers (midterm Q5):</strong> practice Q4.</li>
+    <li><strong>"What is going on in this code?" (midterm Q6):</strong> practice Q5 (concurrency) and the extra section.</li>
+  </ul>
+  <h3>Suggested way to take it</h3>
+  <ol>
+    <li>Write answers on paper first. The midterm was handwritten, and writing Go by hand is its own skill (the midterm Q2 mistakes were about details like the rune count and loop start).</li>
+    <li>Use your notes as you would on the exam. Time yourself: about 60 to 75 minutes for the 100 points.</li>
+    <li>Reveal the answers and mark yourself the way the grader did: each wrong or missing piece costs a point or two, so even a mostly right answer loses points for imprecision.</li>
+  </ol>
+  <p>The habits to check against are in <a href="#fr-how">the lessons from your quizzes</a> (check every method, say the direction, don't overshoot the claim, handle nil).</p>
+</section>
+<section class="note" id="pe-q1">
+  <span class="tag">practice</span>
+  <span class="src src-external">external</span>
+  <h2>Practice Q1 (30 pts): read a file of numbers, and test it</h2>
+
+
+  <p><strong>(a) (20 pts)</strong> Write a Go function below as follows. It takes a file name as a parameter. Open the file and read in the contents. Each line should hold one whole number.
+  Add up the numbers and print every line that is <em>not</em> a whole number. After processing the whole file, give the caller the total, how many lines were good and how many were bad.
+  Blank lines should be skipped. If the file can't be opened, return the error. <em>(Hint: the function signature is yours to choose.)</em></p>
+  <p><strong>(b) (10 pts)</strong> Write three test functions for it, one for each kind of test: a happy path test, a bad data test, and an edge case test. You may assume a helper <code>writeTemp(t, text)</code> that writes text to a temporary file and returns its path.</p><details class="qa"><summary>Show the answer to (a)</summary>
+<p>One full credit version:</p><pre><code>func sumFile(fileName string) (total, good, bad int, err error) {
+    contents, err := os.ReadFile(fileName)
+    if err != nil {
+        return 0, 0, 0, err
+    }
+    for _, line := range strings.Split(string(contents), "\n") {
+        line = strings.TrimSpace(line)
+        if line == "" {
+            continue // blank lines are skipped
+        }
+        n, err := strconv.Atoi(line)
+        if err != nil {
+            fmt.Println("bad line:", line)
+            bad++
+            continue
+        }
+        total += n
+        good++
+    }
+    return total, good, bad, nil
+}</code></pre>
+  <p><strong>Grading notes (20):</strong> reads the file and returns the error if it fails (4); splits into lines and handles every line, not starting at index 1 (4); trims whitespace and skips blank lines (3);
+  uses <code>strconv.Atoi</code> and checks its error to detect a non-number (5); prints bad lines and counts both kinds (2); returns total, good and bad (2).</p>
+  <p><strong>Common point losses:</strong> forgetting <code>strings.TrimSpace</code> (a stray <code>\r</code> or space makes <code>Atoi</code> fail), counting the empty last element that <code>Split</code> leaves after a final newline as a bad line, and shadowing <code>err</code> by mistake. The inner <code>n, err := ...</code> above creates a new <code>err</code>
+  inside the loop, which is fine here because the outer one isn't needed after the open check.</p>
+</details><details class="qa"><summary>Show the answer to (b)</summary>
+<p>The three tests:</p><pre><code>func TestSumFileHappyPath(t *testing.T) {
+    total, good, bad, err := sumFile(writeTemp(t, "1\n2\n3\n"))
+    if err != nil || total != 6 || good != 3 || bad != 0 {
+        t.Errorf("got %d %d %d %v; want 6 3 0 nil", total, good, bad, err)
+    }
+}
+
+func TestSumFileBadData(t *testing.T) {
+    total, good, bad, _ := sumFile(writeTemp(t, "4\nabc\n5.5\n6\n"))
+    if total != 10 || good != 2 || bad != 2 {
+        t.Errorf("got %d %d %d; want 10 2 2", total, good, bad)
+    }
+    if _, _, _, err := sumFile("does-not-exist.txt"); err == nil {
+        t.Error("expected an error for a missing file")
+    }
+}
+
+func TestSumFileEdgeCases(t *testing.T) {
+    if total, good, bad, err := sumFile(writeTemp(t, "")); err != nil || total != 0 || good != 0 || bad != 0 {
+        t.Errorf("empty file: got %d %d %d %v", total, good, bad, err)
+    }
+    if total, _, _, _ := sumFile(writeTemp(t, "-5\n5\n")); total != 0 {
+        t.Errorf("negative numbers: got %d; want 0", total)
+    }
+    if total, good, _, _ := sumFile(writeTemp(t, "7")); total != 7 || good != 1 {
+        t.Errorf("no trailing newline: got %d %d", total, good)
+    }
+}</code></pre>
+  <p><strong>Grading notes (10):</strong> test function names start with <code>Test</code> and take <code>*testing.T</code> (2); a valid input with an expected result (2); invalid input like <code>abc</code> or <code>5.5</code> (2);
+  a real boundary: an empty file, negative numbers, one line with no newline (2); failures reported with <code>t.Errorf</code> (2).</p>
+  <p>The helper, for reference:</p><pre><code>func writeTemp(t *testing.T, text string) string {
+    t.Helper()
+    path := filepath.Join(t.TempDir(), "nums.txt")
+    if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+        t.Fatal(err)
+    }
+    return path
+}</code></pre><p><span class="src src-external">external</span> I compiled and ran this function and all three tests, and they pass with Go 1.24.</p>
+</details>
+</section>
+<section class="note" id="pe-q2">
+  <span class="tag">practice</span>
+  <span class="src src-external">external</span>
+  <h2>Practice Q2 (20 pts): slices, structs and basic data</h2>
+
+
+  <p>Use the code below to answer the sub-questions.</p><pre><code>package main
+
+type Level int
+
+const (
+    Freshman Level = iota
+    Sophomore
+    Junior
+    Senior
+)
+
+type Student struct {
+    Name    string
+    Credits int
+    Class   Level
+}
+
+var roster = []Student{
+    {"Ann", 30, Sophomore},
+    {"Bo", 62, Junior},
+    {Name: "Dee", Credits: 10},
+    {Credits: 120, Name: "Eli"},
+}
+
+type Course struct {
+    code string `json:"code"`
+    Cap  int
+}</code></pre>
+  <p><strong>(a) (5 pts)</strong> What is the <code>Class</code> value for Dee?</p>
+  <p><strong>(b) (5 pts)</strong> Why is that the value?</p>
+  <p><strong>(c) (5 pts)</strong> Write a line of Go to change Bo's credits to 65, using <code>roster</code>. Then write the code to add a new student, Fay, with 12 credits who is a Freshman.</p>
+  <p><strong>(d) (5 pts)</strong> Suppose I decode <code>{"code":"COMP415","Cap":30}</code> into a <code>Course</code> with <code>json.Unmarshal</code>. What is in the <code>Course</code> afterwards, and is there an error? Why?</p><details class="qa"><summary>Show the answers</summary>
+
+  <p><strong>(a)</strong> <code>0</code>, which is <code>Level(0)</code>, the constant <code>Freshman</code> (because <code>iota</code> starts at 0). Give the type and the name, not just the number: the midterm Q3a lost a point for that.</p>
+  <p><strong>(b)</strong> Dee's <code>Class</code> was never set, so it gets the zero value of its type. <code>Level</code> is an <code>int</code>, whose zero value is 0.</p>
+  <p><strong>(c)</strong></p><pre><code>roster[1].Credits = 65
+roster = append(roster, Student{"Fay", 12, Freshman})</code></pre>
+  <p>Bo is at index 1. <code>append</code> returns the slice, so assign it back.</p>
+  <p><strong>(d)</strong> <code>Course{code: "", Cap: 30}</code>, and <strong>no error</strong>. <code>code</code> is lowercase (unexported), and the decoder is in another package so it can't set it; it is skipped silently and stays empty. <code>Cap</code> is exported, so it is filled in.
+  This is the reverse of midterm Q3e, where the fields were capitalized and decoding worked. A fix: rename the field to <code>Code</code>.</p>
+</details><p><span class="src src-external">external</span> Run to check: Dee's class printed 0 and equalled <code>Freshman</code>; Bo's credits became 65; the roster had 5 entries after the append; the decode printed <code>{code: Cap:30}</code> with a nil error. <code>go vet</code> also warns <code>struct field code has json tag but is not exported</code>.</p>
+</section>
+<section class="note" id="pe-q3">
+  <span class="tag">practice</span>
+  <span class="src src-external">external</span>
+  <h2>Practice Q3 (20 pts): Go computer science concepts</h2>
+
+
+  <p>Each is worth 5 points. Answer in two or three sentences.</p>
+  <p><strong>(a)</strong> In a generic constraint, what does the <code>~</code> in <code>~int</code> allow? Why does it matter for something like <code>type score int</code>?</p>
+  <p><strong>(b)</strong> Why would a library like OpenCV use bit flags in an int rather than a series of booleans, even in the 2020s?</p>
+  <p><strong>(c)</strong> What does the <code>//go:embed</code> directive do, and why is it useful for a WebAssembly program?</p>
+  <p><strong>(d)</strong> A programmer builds an INSERT statement with <code>fmt.Sprintf</code> and user input. What is the danger, and what is the fix?</p><details class="qa"><summary>Show the answers</summary>
+
+  <p><strong>(a)</strong> It allows any type whose underlying type is <code>int</code>, not just <code>int</code> itself. Without it, <code>score</code> (a defined type, common for enums) wouldn't satisfy the constraint and the compiler would say
+  <code>score does not satisfy Integer (possibly missing ~ for int in Integer)</code>.</p>
+  <p><strong>(b)</strong> A boolean takes a whole byte, so if you need 16 flags and have hundreds of windows, it adds up. Packing the flags into the bits of one integer takes far less memory, and you set them with OR and check them with AND.</p>
+  <p><strong>(c)</strong> It embeds files (text, images, and so on) into the executable and exposes them as an <code>embed.FS</code>, so you can distribute a single file. For WebAssembly it matters because code in the browser can't open local files; its data comes over HTTP or from embedded files.</p>
+  <p><strong>(d)</strong> The text of the statement gets mixed with user input, so a user can change the meaning of the SQL (SQL injection, "little Bobby Tables"). The fix is placeholders: <code>VALUES (?, ?, ?)</code>, prepare the statement, and pass the values to <code>Exec</code>, so the values can't change what the SQL does. (<code>%s</code> also leaves out the quotes, which breaks the statement on its own.)</p>
+  <p><strong>Grading notes:</strong> half credit for a correct idea with no reason (for example "saves memory" without saying a boolean is a byte).</p>
+</details><p><span class="src src-external">external</span> Compare these with your midterm Q4 answers, which were all two or three sentences.</p>
+</section>
+<section class="note" id="pe-q4">
+  <span class="tag">practice</span>
+  <span class="src src-external">external</span>
+  <h2>Practice Q4 (15 pts): interfaces and receivers</h2>
+
+
+  <p>Use the code below for the sub-questions. All of it is in package <code>main</code>.</p><pre><code>type Shape interface {
+    Area() float64
+    Name() string
+}
+
+type Circle struct{ R float64 }
+
+func (c Circle) Area() float64 { return 3 * c.R * c.R }
+func (c Circle) Name() string  { return "circle" }
+
+type Square struct{ Side float64 }
+
+func (s *Square) Area() float64 { return s.Side * s.Side }
+func (s *Square) Name() string  { return "square" }
+
+type Rect struct{ W, H float64 }
+
+func (r Rect) Area() float64 { return r.W * r.H }</code></pre>
+  <p><strong>(a) (5 pts)</strong> Is <code>Circle</code> a <code>Shape</code>? Is <code>Square</code> a <code>Shape</code>? Explain.</p>
+  <p><strong>(b) (5 pts)</strong> Is <code>Rect</code> a <code>Shape</code>? Why or why not?</p>
+  <p><strong>(c) (5 pts)</strong> Write the code that makes <code>Rect</code> a <code>Shape</code>, returning the name <code>"rect"</code>.</p><details class="qa"><summary>Show the answers</summary>
+
+  <p><strong>(a)</strong> <code>Circle</code>: yes, it has both <code>Area() float64</code> and <code>Name() string</code>, with value receivers. <code>Square</code> as a plain value: <strong>no</strong>, because both of its methods have pointer receivers, so only <code>*Square</code> is a <code>Shape</code>.
+  <code>var s Shape = Square{}</code> doesn't compile; <code>var s Shape = &amp;Square{}</code> does. (Compare Quiz 2 Q1, where only <code>*bankAccount</code> could satisfy the interface.)</p>
+  <p><strong>(b)</strong> No: it has <code>Area</code> but no <code>Name</code>. Check every method in the interface against the type (midterm Q5b).</p>
+  <p><strong>(c)</strong></p><pre><code>func (r Rect) Name() string { return "rect" }</code></pre>
+  <p>It goes outside the struct with a receiver, and the name, parameters (none) and return type (<code>string</code>) must match the interface exactly. A value receiver is fine because it only reads, so both <code>Rect</code> and <code>*Rect</code> are then <code>Shape</code>s (Quiz 3 Q2).</p>
+</details><p><span class="src src-external">external</span> I compiled the types: <code>Circle{}</code>, <code>&amp;Square{}</code>, <code>Rect{}</code> (with the new method) and <code>&amp;Rect{}</code> all work as a <code>Shape</code>, and <code>Square{}</code> fails to compile.</p>
+</section>
+<section class="note" id="pe-q5">
+  <span class="tag">practice</span>
+  <span class="src src-external">external</span>
+  <h2>Practice Q5 (15 pts): goroutines and channels</h2>
+
+
+  <p><strong>(a) (5 pts)</strong> Why does nothing print out in this program?</p><pre><code>func main() {
+    for i := 1; i &lt;= 3; i++ {
+        go fmt.Println("n =", 10*i)
+    }
+}</code></pre>
+  <p><strong>(b) (5 pts)</strong> What is wrong with this function?</p><pre><code>func producer(out &lt;-chan int) {
+    out &lt;- 1
+}</code></pre>
+  <p><strong>(c) (5 pts)</strong> A channel is made with <code>c := make(chan int, 2)</code>, and two values are sent. A goroutine then sends a third value. What happens, and when does it stop?</p><details class="qa"><summary>Show the answers</summary>
+
+  <p><strong>(a)</strong> <code>main</code> returns before the goroutines get to run, and the program exits when <code>main</code> returns. The fix is to make <code>main</code> wait, with a <code>sync.WaitGroup</code>.</p>
+  <p><strong>(b)</strong> <code>&lt;-chan int</code> is a <strong>receive-only</strong> channel, so sending on it is a compile error (<code>cannot send to receive-only channel</code>). It should be <code>chan&lt;- int</code>. The arrow points the way the data flows.</p>
+  <p><strong>(c)</strong> The channel is buffered with room for two and it is full, so the third send <strong>blocks</strong>: the goroutine sleeps until some other goroutine receives a value, then the send goes through. It is only a deadlock if nobody ever receives (Quiz 4 Q1c).</p>
+</details><p><span class="src src-external">external</span> Checked by running: the third send was still blocked after 100 ms, and after main received one value it completed. The receive-only send gave a compile error when I tried it.</p>
+</section>
+<section class="note" id="pe-extra">
+  <span class="tag">practice</span>
+  <span class="src src-external">external</span>
+  <h2>Extra practice (not in the 100): GUIs and WebAssembly</h2>
+
+
+  <p><strong>(a) (5 pts)</strong> This Fyne code is meant to print "Hello!" when the button is clicked. What is wrong?</p><pre><code>func sayHello() {
+    println("Hello!")
+}
+
+func main() {
+    a := app.New()
+    w := a.NewWindow("Hello")
+    w.SetContent(widget.NewButton("Click me", sayHello()))
+    w.ShowAndRun()
+}</code></pre>
+  <p><strong>(b) (5 pts)</strong> Give one advantage and one disadvantage of compiling Go to WebAssembly.</p><details class="qa"><summary>Show the answers</summary>
+
+  <p><strong>(a)</strong> <code>sayHello()</code> <em>calls</em> the function immediately and passes its result, which doesn't exist (it returns nothing). The button needs the <strong>function itself</strong>, as a callback: <code>widget.NewButton("Click me", sayHello)</code>, with no parentheses.
+  Go lets you pass a function because functions are first class.</p>
+  <p><strong>(b)</strong> Advantage: much faster than JavaScript for games and heavy computation, and it is sandboxed in the browser. Disadvantage: the Go runtime is compiled in, so a binary is at least about 2 MB. Other answers that earn credit: always cross compiled (<code>GOOS=js GOARCH=wasm</code>); foreign dependencies like Qt and GTK are harder.</p>
+</details><p><span class="src src-external">external</span> The compiler reports <code>sayHello() (no value) used as value</code> for the mistake in (a); I checked that message with a stand-in function, since Fyne wasn't available.</p>
+</section>
+<section class="note" id="pe-score">
+  <span class="tag">practice</span>
+  <span class="src src-external">external</span>
+  <h2>Scoring sheet and what to review</h2>
+
+
+  <pre><code>Q1 (a) file function          /20
+Q1 (b) three tests            /10
+Q2 slices, structs, data      /20
+Q3 CS concepts                /20
+Q4 interfaces and receivers   /15
+Q5 goroutines and channels    /15
+                             ----
+Total                        /100
+Extra: GUIs and WebAssembly   /10</code></pre>
+  <h3>If you lost points, go here</h3>
+  <ul>
+    <li>Q1: <a href="#fr-basics">basics</a>, <a href="#fr-errors">errors</a>, <a href="#fr-test">testing</a>.</li>
+    <li>Q2: <a href="#fr-collections">slices, maps and structs</a>, <a href="#fr-api">JSON</a>, <a href="#midterm-q3">midterm Q3</a>.</li>
+    <li>Q3: <a href="#fr-generics">generics</a>, <a href="#fr-embed-wasm-cv">embed, WebAssembly, OpenCV</a>, <a href="#fr-db">databases</a>.</li>
+    <li>Q4: <a href="#fr-interfaces">interfaces</a>, <a href="#fr-methods">methods</a>, <a href="#midterm-q5">midterm Q5</a>.</li>
+    <li>Q5: <a href="#fr-conc">concurrency</a>.</li>
+    <li>Extra: <a href="#fr-gui">GUIs</a>, <a href="#final-wasm-pros">WebAssembly pros and cons</a>.</li>
+  </ul>
+</section>
+    </div>
 
   </main>
 </div>
